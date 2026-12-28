@@ -1,305 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f14" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Fog Vision" />
-  <title>Fog Vision — Car Fog Vision PWA</title>
-  <style>
-    :root {
-      --accent: #ff9800;
-      --yellow: #ffe600;
-      --glass: rgba(18, 24, 33, 0.78);
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #000;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #fff;
-    }
-    #app {
-      position: fixed;
-      inset: 0;
-      background: #000;
-      overflow: hidden;
-      touch-action: none;
-    }
-    video { display: none; }
-    #glcanvas, #hudcanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    #glcanvas { z-index: 1; background: #000; }
-    #hudcanvas { z-index: 2; pointer-events: none; }
-
-    .top-bar {
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      z-index: 20;
-      padding: calc(env(safe-area-inset-top, 0px) + 8px) 96px 8px 10px;
-      display: flex;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0));
-      pointer-events: none;
-    }
-    .tabs {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      width: 100%;
-      pointer-events: auto;
-      padding-bottom: 2px;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-
-    .tab-btn {
-      flex: 0 0 auto;
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(22, 28, 38, 0.82);
-      color: #e8edf5;
-      font-size: 13px;
-      font-weight: 600;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      cursor: pointer;
-      transition: background .18s, color .18s, transform .1s;
-      white-space: nowrap;
-    }
-    .tab-btn:active { transform: scale(0.95); }
-    .tab-btn.active { background: var(--accent); color: #101418; border-color: transparent; }
-    .tab-btn.active-yellow { background: var(--yellow); color: #101418; border-color: transparent; }
-    .tab-btn.active-white { background: #fff; color: #101418; border-color: transparent; }
-
-    .top-right {
-      position: absolute;
-      top: calc(env(safe-area-inset-top, 0px) + 8px);
-      right: 10px;
-      z-index: 22;
-      display: flex;
-      gap: 7px;
-    }
-    .mini-btn {
-      width: 38px; height: 38px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(22, 28, 38, 0.82);
-      color: #fff;
-      font-size: 17px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      cursor: pointer;
-    }
-    .mini-btn:active { transform: scale(0.94); }
-    .mini-btn.on { background: var(--yellow); color: #111; border-color: transparent; }
-
-    .bottom-bar {
-      position: absolute;
-      left: 0; right: 0;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-evenly;
-      padding: 0 10px;
-      pointer-events: none;
-    }
-    .bottom-bar button { pointer-events: auto; }
-
-    .circle-btn {
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(15, 20, 28, 0.74);
-      color: #fff;
-      font-size: 19px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      cursor: pointer;
-      transition: transform .1s, background .15s, color .15s;
-    }
-    .circle-btn:active { transform: scale(0.92); }
-    .circle-btn.on { background: var(--yellow); color: #111; border-color: transparent; }
-    .circle-btn.rec-on {
-      background: #ff3b30;
-      color: #fff;
-      border-color: transparent;
-      animation: recPulse 1s infinite;
-    }
-    @keyframes recPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,48,0.5); }
-      50% { box-shadow: 0 0 0 10px rgba(255,59,48,0); }
-    }
-    .shutter-btn {
-      width: 62px; height: 62px;
-      border-radius: 50%;
-      border: 4px solid #fff;
-      background: rgba(255,255,255,0.22);
-      cursor: pointer;
-      transition: transform .1s;
-    }
-    .shutter-btn:active { transform: scale(0.9); }
-
-    .sheet {
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      z-index: 50;
-      background: rgba(14, 19, 26, 0.97);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-radius: 22px 22px 0 0;
-      padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 22px);
-      transform: translateY(112%);
-      transition: transform .28s cubic-bezier(.2, .8, .2, 1);
-      max-height: 84vh;
-      overflow-y: auto;
-      box-shadow: 0 -12px 40px rgba(0,0,0,0.55);
-      touch-action: pan-y;
-    }
-    .sheet.open { transform: translateY(0); }
-    .sheet-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      font-weight: 800;
-      font-size: 15px;
-      color: #ffb74d;
-      letter-spacing: .3px;
-    }
-    .sheet-head button {
-      width: 34px; height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(255,255,255,0.1);
-      color: #fff;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 2px;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      font-size: 14px;
-      color: #dfe6f0;
-      cursor: pointer;
-    }
-    .row:last-child { border-bottom: none; }
-    .row span { display: flex; flex-direction: column; gap: 2px; }
-    .row small { color: #7f8b9e; font-size: 11px; font-weight: 400; }
-    .row input[type="checkbox"] {
-      width: 22px; height: 22px;
-      accent-color: var(--accent);
-      flex: 0 0 auto;
-    }
-    .install-row {
-      justify-content: center;
-      gap: 8px;
-      margin-top: 6px;
-      background: rgba(255,152,0,0.14);
-      border: 1px solid rgba(255,152,0,0.35);
-      border-radius: 12px;
-      padding: 12px;
-      color: #ffcc80;
-      font-weight: 700;
-    }
-    .install-row span { flex-direction: row; align-items: center; gap: 8px; }
-
-    .overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 60;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 13px;
-      padding: 28px;
-      text-align: center;
-      background: radial-gradient(circle at 50% 35%, #1a2432 0%, #06090d 75%);
-    }
-    .overlay.hidden { display: none; }
-    .overlay h1 {
-      font-size: 26px;
-      font-weight: 900;
-      color: var(--accent);
-      letter-spacing: 0.8px;
-    }
-    .overlay p {
-      font-size: 13.5px;
-      color: #b9c4d4;
-      max-width: 330px;
-      line-height: 1.5;
-    }
-    .bullets {
-      text-align: left;
-      font-size: 12.5px;
-      color: #93a0b3;
-      line-height: 1.85;
-      margin-top: 2px;
-    }
-    .start-btn {
-      margin-top: 8px;
-      padding: 15px 36px;
-      border-radius: 999px;
-      border: none;
-      background: var(--accent);
-      color: #111;
-      font-weight: 900;
-      font-size: 16px;
-      cursor: pointer;
-      box-shadow: 0 10px 28px rgba(255,152,0,0.35);
-    }
-    .start-btn:active { transform: scale(0.96); }
-    .start-btn:disabled { opacity: .6; }
-
-    .toast {
-      position: absolute;
-      top: calc(env(safe-area-inset-top, 0px) + 64px);
-      left: 50%;
-      transform: translateX(-50%) translateY(-8px);
-      background: rgba(0,0,0,0.86);
-      border: 1px solid rgba(255,255,255,0.14);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      z-index: 70;
-      opacity: 0;
-      transition: opacity .25s, transform .25s;
-      pointer-events: none;
-      white-space: nowrap;
-      max-width: 90vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Fog Vision" />
+<title>Fog Vision v5 — Road Vehicle Tracker PWA</title>
+<style>
+:root{--accent:#ff9800;--yellow:#ffe600;--red:#ff3b30}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff}
+#app{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none}
+video{display:none}
+#glcanvas,#hudcanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#glcanvas{z-index:1;background:#000}
+#hudcanvas{z-index:2;pointer-events:none}
+#app.hud-reflect #glcanvas{display:none}
+#app.hud-reflect #hudcanvas{background:#000;z-index:3}
+.top-bar{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(env(safe-area-inset-top,0px) + 8px) 96px 8px 10px;display:flex;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
+.tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;width:100%;pointer-events:auto;padding-bottom:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(22,28,38,.82);color:#e8edf5;font-size:13px;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;white-space:nowrap;transition:background .18s,color .18s,transform .1s}
+.tab-btn:active{transform:scale(.95)}
+.tab-btn.active{background:var(--accent);color:#101418;border-color:transparent}
+.tab-btn.active-yellow{background:var(--yellow);color:#101418;border-color:transparent}
+.tab-btn.active-white{background:#fff;color:#101418;border-color:transparent}
+.top-right{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:22;display:flex;gap:7px}
+.mini-btn{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(22,28,38,.82);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.mini-btn:active{transform:scale(.94)}
+.mini-btn.on{background:var(--yellow);color:#111;border-color:transparent}
+.bottom-bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:20;display:flex;align-items:center;justify-content:space-evenly;padding:0 8px;pointer-events:none}
+.bottom-bar button{pointer-events:auto}
+.circle-btn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(15,20,28,.74);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;transition:transform .1s,background .15s,color .15s}
+.circle-btn:active{transform:scale(.92)}
+.circle-btn.on{background:var(--yellow);color:#111;border-color:transparent}
+.circle-btn.rec-on{background:var(--red);color:#fff;border-color:transparent;animation:recPulse 1s infinite}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}50%{box-shadow:0 0 0 10px rgba(255,59,48,0)}}
+.shutter-btn{width:60px;height:60px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.22);cursor:pointer;transition:transform .1s}
+.shutter-btn:active{transform:scale(.9)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:50;background:rgba(14,19,26,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:22px 22px 0 0;padding:14px 18px calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateY(112%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-height:88vh;overflow-y:auto;box-shadow:0 -12px 40px rgba(0,0,0,.55);touch-action:pan-y}
+.sheet.open{transform:translateY(0)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:800;font-size:15px;color:#ffb74d;letter-spacing:.3px}
+.sheet-head button{width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px;color:#dfe6f0;cursor:pointer;gap:10px}
+.row:last-child{border-bottom:none}
+.row span{display:flex;flex-direction:column;gap:2px}
+.row small{color:#7f8b9e;font-size:11px;font-weight:400}
+.row input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
+.row select,.row input[type="range"]{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 8px;font-size:12.5px}
+.row select option{background:#121821}
+.row input[type="range"]{width:105px;accent-color:var(--accent)}
+.install-row{justify-content:center;margin-top:6px;background:rgba(255,152,0,.14);border:1px solid rgba(255,152,0,.35);border-radius:12px;padding:11px;color:#ffcc80;font-weight:700}
+.overlay{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:26px;text-align:center;background:radial-gradient(circle at 50% 35%,#1a2432 0%,#06090d 75%)}
+.overlay.hidden{display:none}
+.overlay h1{font-size:26px;font-weight:900;color:var(--accent);letter-spacing:.8px}
+.overlay p{font-size:13.5px;color:#b9c4d4;max-width:340px;line-height:1.5}
+.bullets{text-align:left;font-size:12.2px;color:#93a0b3;line-height:1.8}
+.start-btn{margin-top:8px;padding:15px 36px;border-radius:999px;border:none;background:var(--accent);color:#111;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 10px 28px rgba(255,152,0,.35)}
+.start-btn:active{transform:scale(.96)}
+.start-btn:disabled{opacity:.6}
+.toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%) translateY(-8px);background:rgba(0,0,0,.86);border:1px solid rgba(255,255,255,.14);padding:9px 16px;border-radius:999px;font-size:12.5px;z-index:70;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
 </head>
 <body>
 <div id="app">
@@ -313,64 +78,65 @@
       <button class="tab-btn" data-mode="fog">Dense fog</button>
       <button class="tab-btn" data-mode="lane">Lane assist</button>
       <button class="tab-btn" data-mode="night">Night boost</button>
+      <button class="tab-btn" data-mode="thermal">Night vision</button>
+      <button class="tab-btn" data-mode="road">Road clear</button>
       <button class="tab-btn" data-mode="cartoon">Cartoon</button>
       <button class="tab-btn" data-mode="off">Off</button>
     </div>
   </div>
 
   <div class="top-right">
+    <button class="mini-btn" id="reflectBtn" title="Windshield HUD">🪞</button>
+    <button class="mini-btn" id="voiceBtn" title="Voice assistant">🎤</button>
     <button class="mini-btn" id="fsBtn" title="Fullscreen">⛶</button>
     <button class="mini-btn" id="gearBtn" title="Settings">⚙</button>
   </div>
 
   <div class="bottom-bar">
-    <button class="circle-btn" id="flipBtn" title="Switch camera">⇄</button>
-    <button class="circle-btn" id="torchBtn" title="Torch">🔆</button>
-    <button class="shutter-btn" id="captureBtn" title="Snapshot"></button>
-    <button class="circle-btn" id="compareBtn" title="Hold to compare">◐</button>
-    <button class="circle-btn" id="recordBtn" title="Record video">⏺</button>
+    <button class="circle-btn" id="flipBtn">⇄</button>
+    <button class="circle-btn" id="torchBtn">🔆</button>
+    <button class="shutter-btn" id="captureBtn"></button>
+    <button class="circle-btn" id="compareBtn">◐</button>
+    <button class="circle-btn" id="recordBtn">⏺</button>
   </div>
 
   <div class="sheet" id="sheet">
-    <div class="sheet-head">
-      <span>FOG VISION SETTINGS</span>
-      <button id="closeSheet">✕</button>
-    </div>
-    <label class="row">
-      <span>Lane guides (HUD)<small>Road perspective guides & distance bars</small></span>
-      <input type="checkbox" id="setLaneHud" checked />
+    <div class="sheet-head"><span>FOG VISION v5 — ROAD TRACKER</span><button id="closeSheet">✕</button></div>
+
+    <label class="row"><span>Lane guides + road mask<small>Sirf road par vehicles track honge</small></span><input type="checkbox" id="setLaneHud" checked /></label>
+    <label class="row"><span>Vehicle tracking (car/bike/truck)</span><input type="checkbox" id="setObjects" checked /></label>
+    <label class="row"><span>Collision warning (same lane)</span><input type="checkbox" id="setCollision" checked /></label>
+    <label class="row"><span>Lane departure warning</span><input type="checkbox" id="setLaneWarn" checked /></label>
+    <label class="row"><span>Fog meter & visibility</span><input type="checkbox" id="setFogMeter" checked /></label>
+    <label class="row"><span>Voice alerts + hands-free</span><input type="checkbox" id="setSound" checked /></label>
+    <label class="row"><span>GPS speed & fog log</span><input type="checkbox" id="setGps" /></label>
+    <label class="row"><span>Temporal stabilization</span><input type="checkbox" id="setTemporal" checked /></label>
+    <label class="row"><span>Fog density heatmap</span><input type="checkbox" id="setHeat" /></label>
+    <label class="row"><span>Road edge / pothole warning</span><input type="checkbox" id="setRoadWarn" checked /></label>
+    <label class="row"><span>Alignment grid</span><input type="checkbox" id="setGrid" /></label>
+    <label class="row"><span>Show FPS / quality</span><input type="checkbox" id="setFps" /></label>
+    <label class="row"><span>Mirror video</span><input type="checkbox" id="setMirror" /></label>
+    <label class="row"><span>Battery saver mode</span><input type="checkbox" id="setSaver" /></label>
+    <label class="row"><span>Color-blind safe alerts</span><input type="checkbox" id="setCbSafe" /></label>
+    <label class="row"><span>Language</span>
+      <select id="setLang"><option value="en">English</option><option value="ur">اردو</option><option value="hi">हिंदी</option></select>
     </label>
-    <label class="row">
-      <span>Fog meter & visibility<small>Live fog score and approximate distance</small></span>
-      <input type="checkbox" id="setFogMeter" checked />
+    <label class="row"><span>Dashcam loop segment</span>
+      <select id="setSegment"><option value="1">1 min</option><option value="3" selected>3 min</option><option value="5">5 min</option></select>
     </label>
-    <label class="row">
-      <span>Low-visibility sound alert<small>Beeps when fog gets dangerous</small></span>
-      <input type="checkbox" id="setSound" checked />
-    </label>
-    <label class="row">
-      <span>GPS speedometer<small>Shows speed inside car (km/h)</small></span>
-      <input type="checkbox" id="setGps" />
-    </label>
-    <label class="row">
-      <span>Alignment grid<small>Rule-of-thirds + center circle</small></span>
-      <input type="checkbox" id="setGrid" />
-    </label>
-    <label class="row">
-      <span>Show FPS / quality<small>Performance debugging info</small></span>
-      <input type="checkbox" id="setFps" />
-    </label>
-    <label class="row">
-      <span>Mirror video<small>Useful for front/selfie camera</small></span>
-      <input type="checkbox" id="setMirror" />
-    </label>
-    <div class="row install-row" id="installRow">
-      <span>⬇ Install Fog Vision App</span>
-    </div>
-    <div class="row" style="border:none; cursor:default;">
-      <span style="color:#7f8b9e; font-size:11.5px; line-height:1.6;">
-        Tip: Phone ko dashboard mount par lagayein aur lens saaf rakhein.
-        Dense fog mein speed kam rakhein. Auto mode fog detect karke dehazing khud adjust karta hai.
+
+    <div class="row" style="border-top:1px solid rgba(255,152,0,.25);margin-top:6px;padding-top:12px;color:#ffb74d;font-weight:700;font-size:12px;cursor:default;"><span>FOG CONTROL ENGINE</span></div>
+    <label class="row"><span>Dehaze strength (manual)</span><input type="range" id="setStrength" min="0" max="160" value="0" /></label>
+    <label class="row"><span>Visibility target</span><input type="range" id="setVisTarget" min="30" max="100" value="70" /></label>
+    <label class="row"><span>Sky protection</span><input type="range" id="setSkyProtect" min="0" max="100" value="100" /></label>
+    <label class="row"><span>Road sharpen</span><input type="range" id="setRoadSharp" min="0" max="100" value="55" /></label>
+    <label class="row"><span>Fog halo suppress</span><input type="range" id="setHalo" min="0" max="100" value="45" /></label>
+    <label class="row"><span>Tint / color balance</span><input type="range" id="setTint" min="-50" max="50" value="0" /></label>
+
+    <div class="row install-row" id="installRow"><span>⬇ Install Fog Vision App</span></div>
+    <div class="row" style="border:none;cursor:default;">
+      <span style="color:#7f8b9e;font-size:11.4px;line-height:1.6;">
+        Tip: road mask ke andar hi vehicles track hote hain. Lens saaf rakhein. Swipe up/down = dehaze strength, double-tap = mode cycle.
       </span>
     </div>
   </div>
@@ -378,14 +144,15 @@
   <div class="toast" id="toast"></div>
 
   <div class="overlay" id="overlay">
-    <h1>FOG VISION</h1>
-    <p id="overlayMsg">Real-time fog dehazing, lane guidance aur night boost — kisi bhi car mein mobile ke through use karein.</p>
+    <h1>FOG VISION v5</h1>
+    <p id="overlayMsg">Road-only vehicle tracker: sirf car, bike, truck, bus track honge — trees, boards, poles ignore.</p>
     <div class="bullets">
-      • Auto fog detection & visibility meter<br>
-      • Physics-based dehazing + sky protection<br>
-      • Night boost + torch support<br>
-      • Lane HUD + low-visibility warnings<br>
-      • GPS speed + snapshot/recording
+      • Road trapezoid mask (perspective ROI)<br>
+      • Car / Bike / Truck / Bus classification<br>
+      • Stable IDs + closing-speed collision alert<br>
+      • Fog control engine + day/night road clarity<br>
+      • Lane lines + road surface detection<br>
+      • Dashcam loop + voice + windshield HUD
     </div>
     <button class="start-btn" id="startBtn">Start Camera</button>
   </div>
@@ -393,1634 +160,1078 @@
 
 <script>
 (() => {
-  'use strict';
+'use strict';
 
-  // ======================================================
-  // HELPERS
-  // ======================================================
-  const $ = (id) => document.getElementById(id);
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const smoothstep = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smoothstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 
-  // ======================================================
-  // DOM
-  // ======================================================
-  const video = $('video');
-  const glcanvas = $('glcanvas');
-  const hudcanvas = $('hudcanvas');
-  const hctx = hudcanvas.getContext('2d');
+/* ================= DOM ================= */
+const app=$('app'), video=$('video'), glcanvas=$('glcanvas'), hudcanvas=$('hudcanvas');
+const hctx=hudcanvas.getContext('2d');
+const overlay=$('overlay'), overlayMsg=$('overlayMsg'), startBtn=$('startBtn');
+const sheet=$('sheet'), toast=$('toast');
+const flipBtn=$('flipBtn'), torchBtn=$('torchBtn'), captureBtn=$('captureBtn'), compareBtn=$('compareBtn'), recordBtn=$('recordBtn');
+const fsBtn=$('fsBtn'), gearBtn=$('gearBtn'), closeSheet=$('closeSheet'), reflectBtn=$('reflectBtn'), voiceBtn=$('voiceBtn');
+const installRow=$('installRow');
+const setLaneHud=$('setLaneHud'), setObjects=$('setObjects'), setCollision=$('setCollision');
+const setLaneWarn=$('setLaneWarn'), setFogMeter=$('setFogMeter'), setSound=$('setSound');
+const setGps=$('setGps'), setTemporal=$('setTemporal'), setHeat=$('setHeat'), setRoadWarn=$('setRoadWarn');
+const setGrid=$('setGrid'), setFps=$('setFps'), setMirror=$('setMirror');
+const setSaver=$('setSaver'), setCbSafe=$('setCbSafe'), setLang=$('setLang'), setSegment=$('setSegment');
+const setStrength=$('setStrength'), setVisTarget=$('setVisTarget'), setSkyProtect=$('setSkyProtect');
+const setRoadSharp=$('setRoadSharp'), setHalo=$('setHalo'), setTint=$('setTint');
 
-  const overlay = $('overlay');
-  const overlayMsg = $('overlayMsg');
-  const startBtn = $('startBtn');
-  const sheet = $('sheet');
-  const toast = $('toast');
+/* ================= STATE ================= */
+const state={
+  running:false, facingMode:'environment', mode:'auto', torch:false, torchAvailable:false,
+  compareOn:false, reflecting:false, recording:false,
+  mediaRecorder:null, recChunks:[], recStream:null, recCanvas:null, recCtx:null,
+  recStart:0, recSegmentMs:180000, recTimer:null, incidentLock:false,
+  quality:1.0, procAvg:0, fps:0, frameCount:0, fpsTimer:0,
+  gpsOn:false, gpsSpeed:0, gpsWatchId:null, gpsLastPos:null, gpsFix:false,
+  gpsHeading:0, gpsLat:0, gpsLon:0, fogLog:[],
+  wakeLock:null, audioCtx:null, lastBeep:0, lastVoice:0, lastLaneWarn:0, lastRoadWarn:0, lastCollision:0, lastTrackT:0,
+  metricsInit:false, paramsInitialized:false,
+  hudTop:80, hudBottomY:400,
+  accelBase:0, accelLast:0, impactCount:0,
+  charging:false, batteryLevel:1, saverActive:false,
+  tracks:[], nextTrackId:1, objects:[],
+  lane:{ left:0.30, right:0.70, offset:0, valid:false },
+  laneWarnActive:false, potholeRisk:0,
+  visibility:200, roadClear:0, edgeDen:0.05,
+  speechRec:null, speechRecActive:false,
+  lastTap:0, touchStartY:0, touchStartX:0, touchMoved:false,
+  strengthOverride:0,
+  fogControl:{ visTarget:0.70, skyProtect:1.0, roadSharp:0.55, halo:0.45, tint:0 },
+  settings:{
+    laneHud:true, objectAlerts:true, collisionWarn:true, laneWarn:true,
+    fogMeter:true, soundAlert:true, gpsSpeed:false, temporal:true, heatmap:false, roadWarn:true,
+    alignGrid:false, showFps:false, mirror:false, batterySaver:false, cbSafe:false,
+    language:'en', segment:3
+  },
+  cur:{ fog:0, luma:0.5, A:[0.86,0.86,0.86], dayFactor:1 },
+  params:{ dehaze:0,night:0,lane:0,cartoon:0,thermal:0,exposure:1,contrast:1,saturation:1,detail:0,t0:0.35,glare:0,skyProtect:1,roadSharp:0.5,halo:0.4,tint:0,heat:0 },
+  targets:{ dehaze:0,night:0,lane:0,cartoon:0,thermal:0,exposure:1,contrast:1,saturation:1,detail:0,t0:0.35,glare:0,skyProtect:1,roadSharp:0.5,halo:0.4,tint:0,heat:0 }
+};
 
-  const flipBtn = $('flipBtn');
-  const torchBtn = $('torchBtn');
-  const captureBtn = $('captureBtn');
-  const compareBtn = $('compareBtn');
-  const recordBtn = $('recordBtn');
-  const fsBtn = $('fsBtn');
-  const gearBtn = $('gearBtn');
-  const closeSheet = $('closeSheet');
-  const installRow = $('installRow');
+let deferredPrompt=null;
+try{ const saved=JSON.parse(localStorage.getItem('fogvision_settings_v5')||'null'); if(saved) Object.assign(state.settings,saved); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem('fogvision_settings_v5',JSON.stringify(state.settings)); }catch(e){} }
 
-  const setLaneHud = $('setLaneHud');
-  const setFogMeter = $('setFogMeter');
-  const setSound = $('setSound');
-  const setGps = $('setGps');
-  const setGrid = $('setGrid');
-  const setFps = $('setFps');
-  const setMirror = $('setMirror');
+/* ================= I18N ================= */
+const I18N={
+  en:{slow:'LOW VISIBILITY • SLOW DOWN',stop:'EXTREME FOG • STOP IF SAFE',collision:'VEHICLE CLOSING IN',lane:'LANE DEPARTURE',pothole:'ROAD EDGE / POTHOLE',started:'Fog Vision active',recStart:'Recording started',recSaved:'Recording saved',snap:'Snapshot saved',torchNo:'Torch not available',voiceOn:'Voice assistant on',voiceOff:'Voice assistant off',reflectOn:'Windshield HUD mode'},
+  ur:{slow:'کم نظر • رفتار کم کریں',stop:'انتہائی دھند • رکیں',collision:'گاڑی قریب آ رہی ہے',lane:'لین سے ہٹ رہے',pothole:'سڑک کنارہ / گڑھا',started:'فوگ وژن فعال',recStart:'ریکارڈنگ شروع',recSaved:'ریکارڈنگ محفوظ',snap:'تصویر محفوظ',torchNo:'ٹارچ نہیں',voiceOn:'وائس آن',voiceOff:'وائس آف',reflectOn:'ونڈ اسکرین موڈ'},
+  hi:{slow:'कम दृश्यता • धीमे चलें',stop:'अत्यधिक कोहरा • रुकें',collision:'गाड़ी करीब आ रही',lane:'लेन से हट रहे',pothole:'सड़क किनारा / गड्ढा',started:'फॉग विजन सक्रिय',recStart:'रिकॉर्डिंग शुरू',recSaved:'रिकॉर्डिंग सेव',snap:'स्नैपशॉट सेव',torchNo:'टॉर्च नहीं',voiceOn:'वॉइस ऑन',voiceOff:'वॉइस ऑफ',reflectOn:'विंडशील्ड मोड'}
+};
+const t=k=>(I18N[state.settings.language]&&I18N[state.settings.language][k])||I18N.en[k]||k;
 
-  // ======================================================
-  // STATE
-  // ======================================================
-  const state = {
-    running: false,
-    facingMode: 'environment',
-    mode: 'auto',
-    torch: false,
-    torchAvailable: false,
-    compareOn: false,
-    recording: false,
-    mediaRecorder: null,
-    recChunks: [],
-    recStream: null,
-    recCanvas: null,
-    recCtx: null,
-    recStart: 0,
+/* ================= PWA ================= */
+(function setupPWA(){
+  function makeIcon(size){
+    const c=document.createElement('canvas'); c.width=size; c.height=size;
+    const ctx=c.getContext('2d'); ctx.fillStyle='#0b0f14'; ctx.fillRect(0,0,size,size);
+    const g=ctx.createRadialGradient(size/2,size/2,size*.08,size/2,size/2,size*.52);
+    g.addColorStop(0,'#ffb74d'); g.addColorStop(.55,'#ff9800'); g.addColorStop(1,'#0b0f14');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(size/2,size/2,size*.38,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font=`900 ${Math.floor(size*.27)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('FV',size/2,size/2+size*.012);
+    return c.toDataURL('image/png');
+  }
+  const manifest={name:'Fog Vision v5 — Road Vehicle Tracker',short_name:'FogVision',description:'Road-only car/bike/truck tracker + fog control engine.',start_url:'.',scope:'.',display:'standalone',orientation:'any',background_color:'#000',theme_color:'#ff9800',icons:[{src:makeIcon(192),sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:makeIcon(512),sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+  const link=document.createElement('link'); link.rel='manifest'; link.href=URL.createObjectURL(blob); document.head.appendChild(link);
+  const apple=document.createElement('link'); apple.rel='apple-touch-icon'; apple.href=makeIcon(192); document.head.appendChild(apple);
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; });
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    window.addEventListener('load',()=>{ fetch('./sw.js',{method:'HEAD'}).then(r=>{ if(r.ok) navigator.serviceWorker.register('./sw.js').catch(()=>{}); }).catch(()=>{}); });
+  }
+})();
 
-    quality: 1.0,
-    procAvg: 0,
-    fps: 0,
-    frameCount: 0,
-    fpsTimer: 0,
+/* ================= WEBGL ================= */
+let gl=null, program=null, texture=null, uni={}, videoW=1280, videoH=720;
 
-    gpsOn: false,
-    gpsSpeed: 0,
-    gpsWatchId: null,
-    gpsLastPos: null,
-    gpsFix: false,
+const VERTEX_SHADER=`attribute vec2 a_pos; varying vec2 v_uv;
+void main(){ v_uv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
 
-    wakeLock: null,
-    audioCtx: null,
-    lastBeep: 0,
+const FRAGMENT_SHADER=`
+precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_tex, u_prev;
+uniform vec2 u_scale, u_step;
+uniform float u_mirror, u_compare;
+uniform float u_dehaze, u_night, u_lane, u_cartoon, u_thermal;
+uniform vec3 u_A;
+uniform float u_t0, u_exposure, u_contrast, u_saturation, u_detail, u_glare, u_skyProtect;
+uniform float u_temporal, u_reflect, u_roadSharp, u_halo, u_tint, u_heatOn;
 
-    metricsInit: false,
-    paramsInitialized: false,
+float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
+vec3 sampleRGB(vec2 uv){ return texture2D(u_tex, clamp(uv, vec2(0.0005), vec2(0.9995))).rgb; }
+vec2 mapUV(vec2 base){ vec2 uv=(base-0.5)*u_scale+0.5; if(u_mirror>0.5) uv.x=1.0-uv.x; return uv; }
 
-    hudTop: 80,
-    hudBottomY: 400,
+float darkChannel(vec2 uv){
+  float dc=1.0; vec3 c;
+  c=sampleRGB(uv); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(u_step.x,0.0)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv-vec2(u_step.x,0.0)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(0.0,u_step.y)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv-vec2(0.0,u_step.y)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(u_step.x*2.4,u_step.y*1.1)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(-u_step.x*2.4,u_step.y*1.1)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(u_step.x*2.4,-u_step.y*1.1)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  c=sampleRGB(uv+vec2(-u_step.x*2.4,-u_step.y*1.1)); dc=min(dc,min(c.r,min(c.g,c.b)));
+  return dc;
+}
+float edgeSobel(vec2 uv){
+  vec2 e=u_step*0.45;
+  float tl=luma(sampleRGB(uv+vec2(-e.x, e.y))), tc=luma(sampleRGB(uv+vec2(0.0,e.y))), tr=luma(sampleRGB(uv+vec2(e.x,e.y)));
+  float ml=luma(sampleRGB(uv+vec2(-e.x,0.0))), mr=luma(sampleRGB(uv+vec2(e.x,0.0)));
+  float bl=luma(sampleRGB(uv+vec2(-e.x,-e.y))), bc=luma(sampleRGB(uv+vec2(0.0,-e.y))), br=luma(sampleRGB(uv+vec2(e.x,-e.y)));
+  float gx=-tl-2.0*ml-bl+tr+2.0*mr+br, gy=tl+2.0*tc+tr-bl-2.0*bc-br;
+  return sqrt(gx*gx+gy*gy);
+}
+vec3 falseColor(float t){
+  vec3 c0=vec3(0.0,0.0,0.08),c1=vec3(0.05,0.25,0.75),c2=vec3(0.10,0.85,0.95),c3=vec3(0.95,0.95,0.35),c4=vec3(1.0,0.25,0.10);
+  t=clamp(t,0.0,1.0);
+  if(t<0.25) return mix(c0,c1,t/0.25);
+  if(t<0.5) return mix(c1,c2,(t-0.25)/0.25);
+  if(t<0.75) return mix(c2,c3,(t-0.5)/0.25);
+  return mix(c3,c4,(t-0.75)/0.25);
+}
+void main(){
+  vec2 base=v_uv, uv=mapUV(base);
+  vec3 col=sampleRGB(uv), orig=col;
+  float edge=edgeSobel(uv), dc=darkChannel(uv), l=luma(col);
 
-    settings: {
-      laneHud: true,
-      fogMeter: true,
-      soundAlert: true,
-      gpsSpeed: false,
-      alignGrid: false,
-      showFps: false,
-      mirror: false
-    },
+  float skyRegion=smoothstep(0.55,0.85,base.y);
+  float roadRegion=(1.0-smoothstep(0.28,0.55,base.y))*smoothstep(0.08,0.28,base.x)*(1.0-smoothstep(0.72,0.92,base.x));
+  float skyW=skyRegion*smoothstep(0.50,0.78,l)*(1.0-smoothstep(0.06,0.22,edge))*u_skyProtect;
 
-    cur: {
-      fog: 0,
-      luma: 0.5,
-      A: [0.86, 0.86, 0.86]
-    },
+  float A=max(max(u_A.r,max(u_A.g,u_A.b)),0.25);
+  float tt=1.0-u_dehaze*0.86*(dc/A); tt=clamp(tt,u_t0,1.0);
+  tt=mix(tt,1.0,skyW*0.92);
+  tt=mix(tt,max(tt*0.90,0.15),roadRegion*0.35);
 
-    params: {
-      dehaze: 0, night: 0, lane: 0, cartoon: 0,
-      exposure: 1, contrast: 1, saturation: 1,
-      detail: 0, t0: 0.35, glare: 0, skyProtect: 1
-    },
+  vec3 J=(col-u_A)/max(tt,0.12)+u_A;
 
-    targets: {
-      dehaze: 0, night: 0, lane: 0, cartoon: 0,
-      exposure: 1, contrast: 1, saturation: 1,
-      detail: 0, t0: 0.35, glare: 0, skyProtect: 1
+  vec3 blur=(sampleRGB(uv+vec2(u_step.x*0.9,0.0))+sampleRGB(uv-vec2(u_step.x*0.9,0.0))+
+             sampleRGB(uv+vec2(0.0,u_step.y*0.9))+sampleRGB(uv-vec2(0.0,u_step.y*0.9)))*0.25;
+  J+=(J-blur)*(u_detail*1.5+roadRegion*u_roadSharp*1.8);
+
+  if(u_night>0.001){
+    vec3 lift=pow(max(J,vec3(0.0001)),vec3(0.58));
+    vec3 nb=(pow(max(sampleRGB(uv+vec2(u_step.x,0.0)),vec3(0.0001)),vec3(0.58))+
+             pow(max(sampleRGB(uv-vec2(u_step.x,0.0)),vec3(0.0001)),vec3(0.58))+
+             pow(max(sampleRGB(uv+vec2(0.0,u_step.y)),vec3(0.0001)),vec3(0.58))+
+             pow(max(sampleRGB(uv-vec2(0.0,u_step.y)),vec3(0.0001)),vec3(0.58)))*0.25;
+    lift=mix(lift,nb,0.28);
+    float L=max(lift.r,max(lift.g,lift.b));
+    lift*=1.0/(1.0+u_glare*max(L-0.62,0.0)*1.8);
+    lift*=vec3(1.05,1.01,0.94);
+    J=mix(J,lift,clamp(u_night,0.0,1.0));
+  }
+  if(u_halo>0.001){ float bright=smoothstep(0.72,0.95,l), halo=1.0-smoothstep(0.05,0.25,edge); J*=1.0-bright*halo*u_halo*0.35; }
+  if(u_cartoon>0.001){ vec3 pc=floor(clamp(J,0.0,1.0)*5.0+0.5)/5.0; float pl=luma(pc); pc=mix(vec3(pl),pc,1.5); float outline=1.0-smoothstep(0.07,0.2,edge); J=mix(J,pc*outline,clamp(u_cartoon,0.0,1.0)); }
+  if(u_lane>0.001){ float roadY=1.0-smoothstep(0.42,0.62,base.y); float rx=abs(base.x-0.5)/max(0.06,(0.60-base.y)*1.25); float roadW=roadY*(1.0-smoothstep(0.65,1.05,rx)); float laneMask=smoothstep(0.16,0.34,edge)*smoothstep(0.40,0.72,luma(J)); J=mix(J,vec3(1.0,0.9,0.28),laneMask*roadW*u_lane*0.9); }
+  if(u_thermal>0.001){ float tm=clamp(luma(J)*1.25+edge*0.5,0.0,1.0); J=mix(J,falseColor(tm),clamp(u_thermal,0.0,1.0)); }
+
+  J*=u_exposure; J=(J-0.5)*u_contrast+0.5;
+  float lj=luma(J); J=mix(vec3(lj),J,u_saturation);
+  if(u_tint>0.001) J*=vec3(1.0+u_tint*0.25,1.0,1.0-u_tint*0.25);
+  if(u_tint<-0.001) J*=vec3(1.0+u_tint*0.25,1.0,1.0-u_tint*0.25);
+  J=clamp(J,0.0,1.0);
+
+  if(u_temporal>0.001){ vec3 prev=texture2D(u_prev,uv).rgb; float motion=clamp(edge*2.2,0.0,1.0); float w=u_temporal*(1.0-motion*0.75)*0.42; J=mix(J,prev,w); }
+  if(u_heatOn>0.001){ float fogAmt=clamp(1.0-tt,0.0,1.0); vec3 hc=mix(vec3(0.0,0.6,1.0),vec3(1.0,0.2,0.0),fogAmt); J=mix(J,hc*0.45+J*0.55,fogAmt*u_heatOn*0.55); }
+  if(u_reflect>0.5) J*=0.65;
+
+  vec3 outCol=J;
+  if(u_compare>0.001 && base.x<u_compare) outCol=orig;
+  gl_FragColor=vec4(outCol,1.0);
+}`;
+
+function initGL(){
+  gl=glcanvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+     ||glcanvas.getContext('experimental-webgl',{alpha:false,preserveDrawingBuffer:true});
+  if(!gl) return false;
+  const compile=(type,src)=>{ const sh=gl.createShader(type); gl.shaderSource(sh,src); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh)); return sh; };
+  const vs=compile(gl.VERTEX_SHADER,VERTEX_SHADER), fs=compile(gl.FRAGMENT_SHADER,FRAGMENT_SHADER);
+  program=gl.createProgram(); gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){ console.error(gl.getProgramInfoLog(program)); return false; }
+  gl.useProgram(program);
+  const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const aPos=gl.getAttribLocation(program,'a_pos'); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
+  texture=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  const prevTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,prevTex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  ['u_tex','u_prev','u_scale','u_step','u_mirror','u_compare','u_dehaze','u_night','u_lane','u_cartoon','u_thermal','u_A','u_t0','u_exposure','u_contrast','u_saturation','u_detail','u_glare','u_skyProtect','u_temporal','u_reflect','u_roadSharp','u_halo','u_tint','u_heatOn'].forEach(n=>{ uni[n]=gl.getUniformLocation(program,n); });
+  gl.activeTexture(gl.TEXTURE0);
+  return true;
+}
+
+/* ================= RESIZE ================= */
+function resizeCanvases(){
+  const cssW=window.innerWidth, cssH=window.innerHeight;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const basePixels=cssW*cssH*dpr*dpr;
+  const maxPixels=820000*state.quality*(state.saverActive?0.55:1);
+  const scale=Math.min(1,Math.sqrt(maxPixels/Math.max(1,basePixels)));
+  let w=Math.floor(cssW*dpr*scale), h=Math.floor(cssH*dpr*scale);
+  w=Math.max(320,w&~1); h=Math.max(240,h&~1);
+  if(glcanvas.width!==w||glcanvas.height!==h){ glcanvas.width=w; glcanvas.height=h; hudcanvas.width=w; hudcanvas.height=h; if(gl) gl.viewport(0,0,w,h); }
+  const sy=h/Math.max(1,cssH);
+  const topRect=document.querySelector('.top-bar').getBoundingClientRect();
+  const botRect=document.querySelector('.bottom-bar').getBoundingClientRect();
+  state.hudTop=Math.max(0,topRect.bottom+8)*sy;
+  state.hudBottomY=Math.max(0,botRect.top-10)*sy;
+}
+window.addEventListener('resize',resizeCanvases);
+window.addEventListener('orientationchange',()=>setTimeout(resizeCanvases,300));
+
+/* ================= CAMERA ================= */
+function stopCamera(){
+  if(state.recording) stopRecording(false);
+  if(video.srcObject){ try{ video.srcObject.getTracks().forEach(t=>t.stop()); }catch(e){} video.srcObject=null; }
+  state.running=false; state.torch=false; torchBtn.classList.remove('on');
+}
+async function startCamera(){
+  stopCamera();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ overlayMsg.textContent='Camera ke liye HTTPS zaroori hai.'; showToast('HTTPS required'); return; }
+  const attempts=[
+    {video:{facingMode:{ideal:state.facingMode},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false},
+    {video:{facingMode:{ideal:state.facingMode},width:{ideal:1280},height:{ideal:720}},audio:false},
+    {video:{facingMode:state.facingMode},audio:false},{video:true,audio:false}
+  ];
+  let stream=null;
+  for(const c of attempts){ try{ stream=await navigator.mediaDevices.getUserMedia(c); break; }catch(e){} }
+  if(!stream){ overlayMsg.textContent='Camera nahi mila.'; showToast('Camera unavailable'); return; }
+  video.srcObject=stream; video.muted=true; video.setAttribute('playsinline','');
+  try{ await video.play(); }catch(e){}
+  await new Promise(res=>{ if(video.videoWidth) return res(); video.onloadedmetadata=()=>res(); setTimeout(res,1500); });
+  videoW=video.videoWidth||1280; videoH=video.videoHeight||720;
+  const track=stream.getVideoTracks()[0]; state.torchAvailable=false;
+  try{ const caps=track.getCapabilities?track.getCapabilities():{}; state.torchAvailable=!!caps.torch; }catch(e){}
+  torchBtn.style.opacity=state.torchAvailable?'1':'0.4';
+  state.metricsInit=false; state.paramsInitialized=false; state.running=true;
+  overlay.classList.add('hidden');
+  resizeCanvases(); acquireWakeLock(); initAudio(); initAccelerometer(); initBattery();
+  if(state.settings.gpsSpeed && !state.gpsOn) toggleGps(true);
+  showToast(t('started'));
+}
+async function toggleTorch(){
+  if(!state.torchAvailable){ showToast(t('torchNo')); return; }
+  const stream=video.srcObject; if(!stream) return;
+  const track=stream.getVideoTracks()[0]; const next=!state.torch;
+  try{ await track.applyConstraints({advanced:[{torch:next}]}); state.torch=next; torchBtn.classList.toggle('on',next); }catch(e){ showToast('Torch failed'); }
+}
+function flipCamera(){ state.facingMode=state.facingMode==='environment'?'user':'environment'; startCamera(); }
+function toggleFullscreen(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.().catch(()=>{}); }
+
+/* ================= WAKE LOCK, AUDIO, VOICE, ACCEL, BATTERY ================= */
+async function acquireWakeLock(){ try{ if('wakeLock' in navigator) state.wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.running){ acquireWakeLock(); resizeCanvases(); } });
+
+function initAudio(){ if(state.audioCtx) return; try{ state.audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+function beep(freq=880,dur=0.16,vol=0.08){
+  if(!state.settings.soundAlert||!state.audioCtx) return;
+  const ctx=state.audioCtx; if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+  const osc=ctx.createOscillator(), g=ctx.createGain(); osc.type='sine'; osc.frequency.value=freq;
+  const t0=ctx.currentTime; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  osc.connect(g).connect(ctx.destination); osc.start(t0); osc.stop(t0+dur+0.02);
+}
+function doubleBeep(){ const n=performance.now(); if(n-state.lastBeep<9000) return; state.lastBeep=n; beep(880,0.14,0.08); setTimeout(()=>beep(660,0.14,0.08),220); }
+function speak(text){
+  if(!state.settings.soundAlert||!('speechSynthesis' in window)) return;
+  const n=performance.now(); if(n-state.lastVoice<12000) return; state.lastVoice=n;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=state.settings.language==='ur'?'ur-PK':state.settings.language==='hi'?'hi-IN':'en-US'; u.rate=1.02; u.volume=0.95; speechSynthesis.speak(u); }catch(e){}
+}
+function initVoiceCommands(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ showToast('Voice commands unavailable'); return; }
+  if(state.speechRecActive){ try{ state.speechRec.stop(); }catch(e){} state.speechRecActive=false; voiceBtn.classList.remove('on'); showToast(t('voiceOff')); return; }
+  const rec=new SR(); rec.lang=state.settings.language==='ur'?'ur-PK':state.settings.language==='hi'?'hi-IN':'en-US'; rec.continuous=true; rec.interimResults=false; rec.maxAlternatives=1;
+  rec.onresult=ev=>{ for(let i=ev.resultIndex;i<ev.results.length;i++) handleVoiceCommand((ev.results[i][0].transcript||'').toLowerCase()); };
+  rec.onerror=()=>{}; rec.onend=()=>{ if(state.speechRecActive && state.running){ try{ rec.start(); }catch(e){} } };
+  try{ rec.start(); state.speechRecActive=true; state.speechRec=rec; voiceBtn.classList.add('on'); showToast(t('voiceOn')); }catch(e){ showToast('Voice start failed'); }
+}
+function setMode(mode){
+  state.mode=mode;
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.classList.remove('active','active-yellow','active-white');
+    if(b.dataset.mode===mode){ if(mode==='night'||mode==='thermal') b.classList.add('active-yellow'); else if(mode==='off') b.classList.add('active-white'); else b.classList.add('active'); }
+  });
+  updateTargets();
+}
+function handleVoiceCommand(raw){
+  const txt=raw.trim(); if(!txt) return;
+  if(/\b(fog|dense|dhund|dhuand)\b/.test(txt)){ setMode('fog'); showToast('Voice: Dense fog'); return; }
+  if(/\b(auto)\b/.test(txt)){ setMode('auto'); showToast('Voice: Auto'); return; }
+  if(/\b(lane|road)\b/.test(txt)){ setMode('lane'); showToast('Voice: Lane'); return; }
+  if(/\b(night|raat|rat)\b/.test(txt)){ setMode('night'); showToast('Voice: Night'); return; }
+  if(/\b(thermal|night vision)\b/.test(txt)){ setMode('thermal'); showToast('Voice: Thermal'); return; }
+  if(/\b(road clear|clear road|safai)\b/.test(txt)){ setMode('road'); showToast('Voice: Road clear'); return; }
+  if(/\b(off|normal)\b/.test(txt)){ setMode('off'); showToast('Voice: Off'); return; }
+  if(/\b(torch|flash|light)\b/.test(txt)){ toggleTorch(); showToast('Voice: Torch'); return; }
+  if(/\b(record|video|dashcam)\b/.test(txt)){ if(state.recording) stopRecording(false); else startRecording(); return; }
+  if(/\b(snapshot|photo|picture|capture)\b/.test(txt)){ captureSnapshot(); return; }
+}
+
+function initAccelerometer(){
+  if(!window.DeviceMotionEvent) return;
+  const attach=()=>{ window.addEventListener('devicemotion',onMotion,{passive:true}); };
+  if(typeof DeviceMotionEvent.requestPermission==='function'){ DeviceMotionEvent.requestPermission().then(r=>{ if(r==='granted') attach(); }).catch(()=>{}); } else attach();
+}
+function onMotion(e){
+  const a=e.accelerationIncludingGravity; if(!a) return;
+  const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);
+  if(!state.accelBase){ state.accelBase=mag; return; }
+  const now=performance.now(); if(now-state.accelLast<200) return; state.accelLast=now;
+  const delta=Math.abs(mag-state.accelBase);
+  if(delta>6.5){ state.impactCount++; if(state.impactCount>=2){ state.accelBase=lerp(state.accelBase,mag,0.5); state.impactCount=0; if(state.recording){ state.incidentLock=true; showToast('Impact — clip locked'); beep(520,0.2,0.09); } } }
+  else state.impactCount=Math.max(0,state.impactCount-1);
+  state.accelBase=lerp(state.accelBase,mag,0.004);
+}
+function initBattery(){
+  if(!navigator.getBattery) return;
+  navigator.getBattery().then(bat=>{
+    state.batteryLevel=bat.level; state.charging=bat.charging;
+    const upd=()=>{ state.batteryLevel=bat.level; state.charging=bat.charging; evaluateSaver(); };
+    bat.addEventListener('levelchange',upd); bat.addEventListener('chargingchange',upd); evaluateSaver();
+  }).catch(()=>{});
+}
+function evaluateSaver(){
+  const low=state.batteryLevel<0.2 && !state.charging;
+  const shouldSave=state.settings.batterySaver && (low || state.gpsSpeed<2);
+  if(shouldSave!==state.saverActive){ state.saverActive=shouldSave; resizeCanvases(); }
+}
+
+/* ================= GPS ================= */
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371000, r=d=>d*Math.PI/180, dLat=r(lat2-lat1), dLon=r(lon2-lon1);
+  const a=Math.sin(dLat/2)**2+Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
+}
+function toggleGps(enable){
+  state.gpsOn=enable; state.gpsFix=false;
+  if(!enable){ if(state.gpsWatchId!=null && navigator.geolocation) navigator.geolocation.clearWatch(state.gpsWatchId); state.gpsWatchId=null; state.gpsSpeed=0; state.gpsLastPos=null; return; }
+  if(!navigator.geolocation){ showToast('GPS unavailable'); state.gpsOn=false; state.settings.gpsSpeed=false; syncSettingsUI(); saveSettings(); return; }
+  state.gpsWatchId=navigator.geolocation.watchPosition(pos=>{
+    const c=pos.coords; let newSpeed=null;
+    if(typeof c.speed==='number' && !isNaN(c.speed) && c.speed>=0) newSpeed=c.speed*3.6;
+    else if(state.gpsLastPos){ const dt=(pos.timestamp-state.gpsLastPos.t)/1000; if(dt>0.5 && dt<12){ const dist=haversine(state.gpsLastPos.lat,state.gpsLastPos.lon,c.latitude,c.longitude); newSpeed=(dist/dt)*3.6; } }
+    state.gpsLastPos={lat:c.latitude,lon:c.longitude,t:pos.timestamp};
+    state.gpsFix=true; state.gpsLat=c.latitude; state.gpsLon=c.longitude;
+    state.gpsHeading=(typeof c.heading==='number'&&!isNaN(c.heading))?c.heading:state.gpsHeading;
+    if(newSpeed!=null){ newSpeed=clamp(newSpeed,0,250); state.gpsSpeed=lerp(state.gpsSpeed,newSpeed,0.35); if(state.gpsSpeed<1.5) state.gpsSpeed=0; }
+    evaluateSaver();
+  }, err=>{ if(err.code===1){ showToast('Location denied'); state.gpsOn=false; state.settings.gpsSpeed=false; syncSettingsUI(); saveSettings(); } },
+  {enableHighAccuracy:true,maximumAge:1000,timeout:12000});
+}
+
+/* ================= METRICS + LANE + ROAD-ONLY TRACKER ================= */
+const MW=112, MH=63;
+const mCanvas=document.createElement('canvas'); mCanvas.width=MW; mCanvas.height=MH;
+const mCtx=mCanvas.getContext('2d',{willReadFrequently:true});
+const lumBuf=new Float32Array(MW*MH);
+const grayBuf=new Uint8ClampedArray(MW*MH);
+const lastGray=new Uint8ClampedArray(MW*MH);
+let lastGrayReady=false;
+
+function updateMetrics(){
+  if(!video.videoWidth) return;
+  try{ mCtx.drawImage(video,0,0,MW,MH); }catch(e){ return; }
+  let data; try{ data=mCtx.getImageData(0,0,MW,MH).data; }catch(e){ return; }
+
+  const skyEnd=Math.floor(MH*0.34);
+  let sumL=0,nAll=0,sumLL=0,sumLL2=0,sumBright=0,nLow=0;
+  let brightR=0,brightG=0,brightB=0,brightW=0;
+  let roadEdge=0,roadEdgeN=0;
+
+  for(let y=0;y<MH;y++){
+    for(let x=0;x<MW;x++){
+      const i=(y*MW+x)*4;
+      const r=data[i]/255,g=data[i+1]/255,b=data[i+2]/255;
+      const l=0.299*r+0.587*g+0.114*b;
+      lumBuf[y*MW+x]=l; grayBuf[y*MW+x]=Math.round(l*255);
+      const mx=Math.max(r,g,b), mn=Math.min(r,g,b), sat=mx-mn;
+      sumL+=l; nAll++;
+      if(y>=skyEnd){
+        sumLL+=l; sumLL2+=l*l; nLow++;
+        if(l>0.62 && sat<0.16) sumBright++;
+        if(l>0.66 && sat<0.30){ const w=Math.pow(l-0.6,2); brightR+=r*w; brightG+=g*w; brightB+=b*w; brightW+=w; }
+      }
     }
-  };
+  }
+  let gradSum=0,gradCount=0;
+  for(let y=skyEnd;y<MH-1;y++){
+    for(let x=0;x<MW-1;x++){
+      const l0=lumBuf[y*MW+x];
+      const gx=lumBuf[y*MW+x+1]-l0, gy=lumBuf[(y+1)*MW+x]-l0;
+      const gm=Math.sqrt(gx*gx+gy*gy);
+      gradSum+=gm; gradCount++;
+      const rx=Math.abs(x/MW-0.5), ry=(y-skyEnd)/(MH-skyEnd);
+      if(rx<0.28+ry*0.18 && ry>0.15){ roadEdge+=gm; roadEdgeN++; }
+    }
+  }
+  const meanL=sumL/Math.max(1,nAll);
+  const meanLL=sumLL/Math.max(1,nLow);
+  const contrastL=Math.sqrt(Math.max(0,sumLL2/Math.max(1,nLow)-meanLL*meanLL));
+  const edgeDen=gradCount?gradSum/gradCount:0.05;
+  const brightFrac=sumBright/Math.max(1,nLow);
+  const roadEdgeDen=roadEdgeN?roadEdge/roadEdgeN:0.05;
+  state.edgeDen=edgeDen;
 
-  let deferredPrompt = null;
+  let score=(brightFrac*0.56+(1-clamp(contrastL*4.2,0,1))*0.27+(1-clamp(edgeDen*9.0,0,1))*0.17)*100;
+  let fogRaw=clamp((score-10)*1.38,0,100);
+  if(meanL<0.10) fogRaw*=smoothstep(0.02,0.10,meanL);
+  if(brightFrac<0.04) fogRaw=Math.min(fogRaw,35);
 
-  // Load settings
-  try {
-    const saved = JSON.parse(localStorage.getItem('fogvision_settings_v2') || 'null');
-    if (saved) Object.assign(state.settings, saved);
-  } catch (e) {}
+  let Aest;
+  if(brightW>0.0001){ Aest=[clamp(brightR/brightW,0.78,0.97),clamp(brightG/brightW,0.78,0.97),clamp(brightB/brightW,0.78,0.97)]; }
+  else { const v=clamp(0.80+(1-clamp(contrastL*3,0,1))*0.10,0.78,0.92); Aest=[v,v,v]; }
 
-  function saveSettings() {
-    try {
-      localStorage.setItem('fogvision_settings_v2', JSON.stringify(state.settings));
-    } catch (e) {}
+  if(!state.metricsInit){ state.metricsInit=true; state.cur.fog=fogRaw; state.cur.luma=meanL; state.cur.A=Aest.slice(); }
+  else { state.cur.fog=lerp(state.cur.fog,fogRaw,0.16); state.cur.luma=lerp(state.cur.luma,meanL,0.20); for(let k=0;k<3;k++) state.cur.A[k]=lerp(state.cur.A[k],Aest[k],0.10); }
+
+  state.cur.dayFactor=smoothstep(0.12,0.30,meanL);
+
+  const depthProxy=clamp(1.0-edgeDen*7.5,0,1);
+  const fogN=clamp(state.cur.fog/100,0,1);
+  state.visibility=Math.max(6,Math.round(350*Math.pow(1-fogN,2.0)*(0.65+0.55*depthProxy)));
+  state.roadClear=clamp(1.0-roadEdgeDen*8.0,0,1)*(1-fogN*0.6);
+  state.potholeRisk=smoothstep(0.16,0.34,roadEdgeDen);
+
+  updateLane();
+  updateTracker(skyEnd);
+  updateTargets();
+  if(!state.paramsInitialized){ state.paramsInitialized=true; Object.assign(state.params,state.targets); }
+
+  if(state.cur.fog>=72){ doubleBeep(); if(state.cur.fog>=85) speak(t('stop')); else speak(t('slow')); }
+  if(state.settings.gpsSpeed && state.gpsFix && state.cur.fog>50){
+    const now=Date.now();
+    if(!state.fogLog.length||now-state.fogLog[state.fogLog.length-1].t>30000){ state.fogLog.push({t:now,lat:state.gpsLat,lon:state.gpsLon,fog:Math.round(state.cur.fog)}); if(state.fogLog.length>200) state.fogLog.shift(); }
+  }
+}
+
+/* ---------- ROAD MASK HELPERS ---------- */
+function roadHalfWidthAt(yNorm){
+  // yNorm: 0 = horizon (top of road), 1 = bottom of frame
+  // Trapezoid: narrow at horizon (~0.22), wide at bottom (~0.62)
+  const y = clamp(yNorm,0,1);
+  return lerp(0.20, 0.62, Math.pow(y,0.85));
+}
+function isInRoad(cx, cy, margin=0){
+  if(cy < 0.42) return false; // above horizon
+  const center = state.lane.valid ? (state.lane.left+state.lane.right)/2 : 0.5;
+  const hw = roadHalfWidthAt((cy-0.42)/0.58) + margin;
+  return Math.abs(cx-center) <= hw;
+}
+
+/* ---------- LANE DETECTOR ---------- */
+function updateLane(){
+  const y0=Math.floor(MH*0.55), y1=MH-2;
+  const leftPts=[], rightPts=[];
+  for(let y=y0;y<y1;y+=2){
+    let bestL=-1,bestLx=-1, bestR=-1,bestRx=-1;
+    for(let x=2;x<MW-2;x++){
+      const l=lumBuf[y*MW+x], lx=lumBuf[y*MW+x-1], ly=lumBuf[y*MW+x+1];
+      const edge=Math.abs(lx-l)+Math.abs(ly-l), nx=x/MW;
+      if(nx<0.42 && edge>0.10 && l>0.35 && l>bestL){ bestL=l; bestLx=x; }
+      if(nx>0.58 && edge>0.10 && l>0.35 && l>bestR){ bestR=l; bestRx=x; }
+    }
+    if(bestLx>=0) leftPts.push(bestLx/MW);
+    if(bestRx>=0) rightPts.push(bestRx/MW);
+  }
+  let left=state.lane.left, right=state.lane.right, valid=false;
+  if(leftPts.length>=4 && rightPts.length>=4){
+    const avgL=leftPts.reduce((a,p)=>a+p,0)/leftPts.length;
+    const avgR=rightPts.reduce((a,p)=>a+p,0)/rightPts.length;
+    if(avgR-avgL>0.18 && avgR-avgL<0.78){
+      left=lerp(state.lane.left,avgL,0.35);
+      right=lerp(state.lane.right,avgR,0.35);
+      valid=true;
+    }
+  }
+  state.lane.left=left; state.lane.right=right; state.lane.valid=valid;
+  const center=(left+right)/2; state.lane.offset=center-0.5;
+
+  if(valid && state.settings.laneWarn){
+    const outside=Math.abs(center-0.5)>0.16;
+    if(outside){
+      const now=performance.now();
+      if(!state.laneWarnActive || now-state.lastLaneWarn>7000){
+        state.laneWarnActive=true; state.lastLaneWarn=now; beep(760,0.14,0.07); speak(t('lane'));
+      }
+    } else state.laneWarnActive=false;
+  }
+}
+
+/* ---------- VEHICLE CLASSIFICATION ---------- */
+function classifyVehicle(box, cy){
+  // box normalized w,h; cy = bottom Y (closer to 1 = nearer)
+  const aspect = box.w / Math.max(0.001, box.h);
+  const depth = clamp((cy-0.42)/0.58, 0, 1); // 0 far, 1 near
+  const absW = box.w;
+
+  // Bike: narrow, medium aspect, smaller area
+  if(aspect < 0.75 && absW < 0.16) return 'BIKE';
+  // Truck/Bus: tall & wide box, big area, high aspect
+  if((box.h > 0.20 && aspect > 0.85) || absW > 0.34) return 'TRUCK';
+  if(box.h > 0.26 && aspect > 1.05) return 'BUS';
+  // Car: typical
+  if(aspect >= 0.75 && aspect < 1.8) return 'CAR';
+  return 'VEHICLE';
+}
+
+/* ---------- ROAD-ONLY VEHICLE TRACKER ---------- */
+function updateTracker(skyEnd){
+  if(!state.settings.objectAlerts){ state.tracks=[]; state.objects=[]; lastGray.set(grayBuf); lastGrayReady=true; return; }
+  const now=performance.now();
+  if(now-(state.lastTrackT||0)<140) return;
+  state.lastTrackT=now;
+
+  const roiY=Math.floor(MH*0.42); // only road area below horizon
+  const diff=new Uint8Array(MW*MH);
+  if(lastGrayReady){
+    for(let y=roiY;y<MH;y++){
+      for(let x=0;x<MW;x++){
+        const i=y*MW+x;
+        const d=Math.abs(grayBuf[i]-lastGray[i]);
+        if(d>34) diff[i]=1;
+      }
+    }
+  }
+  lastGray.set(grayBuf); lastGrayReady=true;
+
+  // Morphological-ish cleanup: remove isolated single pixels
+  for(let y=roiY+1;y<MH-1;y++){
+    for(let x=1;x<MW-1;x++){
+      const i=y*MW+x;
+      if(diff[i]){
+        const n=diff[i-1]+diff[i+1]+diff[i-MW]+diff[i+MW];
+        if(n<2) diff[i]=0;
+      }
+    }
   }
 
-  // ======================================================
-  // PWA MANIFEST + ICONS (single-file)
-  // ======================================================
-  (function setupPWA() {
-    function makeIcon(size) {
-      const c = document.createElement('canvas');
-      c.width = size; c.height = size;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0b0f14';
-      ctx.fillRect(0, 0, size, size);
-
-      const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.52);
-      grad.addColorStop(0, '#ffb74d');
-      grad.addColorStop(0.55, '#ff9800');
-      grad.addColorStop(1, '#0b0f14');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size * 0.38, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.floor(size * 0.27)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('FV', size / 2, size / 2 + size * 0.012);
-      return c.toDataURL('image/png');
-    }
-
-    const manifest = {
-      name: 'Fog Vision — Car Fog Dehazer',
-      short_name: 'FogVision',
-      description: 'Real-time fog dehazing, lane assist, night boost and visibility meter for any car.',
-      start_url: '.',
-      scope: '.',
-      display: 'standalone',
-      orientation: 'any',
-      background_color: '#000000',
-      theme_color: '#ff9800',
-      icons: [
-        { src: makeIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-        { src: makeIcon(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-      ]
-    };
-
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = URL.createObjectURL(blob);
-    document.head.appendChild(link);
-
-    const appleIcon = document.createElement('link');
-    appleIcon.rel = 'apple-touch-icon';
-    appleIcon.href = makeIcon(192);
-    document.head.appendChild(appleIcon);
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-    });
-
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      window.addEventListener('load', () => {
-        fetch('./sw.js', { method: 'HEAD' })
-          .then(r => { if (r.ok) navigator.serviceWorker.register('./sw.js').catch(() => {}); })
-          .catch(() => {});
-      });
-    }
-  })();
-
-  // ======================================================
-  // WEBGL INIT
-  // ======================================================
-  let gl = null;
-  let program = null;
-  let texture = null;
-  let uni = {};
-  let videoW = 1280, videoH = 720;
-
-  const VERTEX_SHADER = `
-    attribute vec2 a_pos;
-    varying vec2 v_uv;
-    void main() {
-      v_uv = a_pos * 0.5 + 0.5;
-      gl_Position = vec4(a_pos, 0.0, 1.0);
-    }
-  `;
-
-  const FRAGMENT_SHADER = `
-    precision highp float;
-    varying vec2 v_uv;
-    uniform sampler2D u_tex;
-    uniform vec2 u_scale;
-    uniform vec2 u_step;
-    uniform float u_mirror;
-    uniform float u_compare;
-    uniform float u_dehaze;
-    uniform float u_night;
-    uniform float u_lane;
-    uniform float u_cartoon;
-    uniform vec3 u_A;
-    uniform float u_t0;
-    uniform float u_exposure;
-    uniform float u_contrast;
-    uniform float u_saturation;
-    uniform float u_detail;
-    uniform float u_glare;
-    uniform float u_skyProtect;
-
-    float luma(vec3 c) {
-      return dot(c, vec3(0.299, 0.587, 0.114));
-    }
-
-    vec3 sampleRGB(vec2 uv) {
-      return texture2D(u_tex, clamp(uv, vec2(0.0005), vec2(0.9995))).rgb;
-    }
-
-    vec2 mapUV(vec2 base) {
-      vec2 uv = (base - 0.5) * u_scale + 0.5;
-      if (u_mirror > 0.5) uv.x = 1.0 - uv.x;
-      return uv;
-    }
-
-    float darkChannel(vec2 uv) {
-      float dc = 1.0;
-      vec3 c;
-      c = sampleRGB(uv);
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-
-      c = sampleRGB(uv + vec2(u_step.x, 0.0));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv - vec2(u_step.x, 0.0));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv + vec2(0.0, u_step.y));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv - vec2(0.0, u_step.y));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-
-      c = sampleRGB(uv + vec2(u_step.x * 2.4, u_step.y * 1.1));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv + vec2(-u_step.x * 2.4, u_step.y * 1.1));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv + vec2(u_step.x * 2.4, -u_step.y * 1.1));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      c = sampleRGB(uv + vec2(-u_step.x * 2.4, -u_step.y * 1.1));
-      dc = min(dc, min(c.r, min(c.g, c.b)));
-      return dc;
-    }
-
-    float edgeSobel(vec2 uv) {
-      vec2 e = u_step * 0.45;
-      float tl = luma(sampleRGB(uv + vec2(-e.x,  e.y)));
-      float tc = luma(sampleRGB(uv + vec2( 0.0,  e.y)));
-      float tr = luma(sampleRGB(uv + vec2( e.x,  e.y)));
-      float ml = luma(sampleRGB(uv + vec2(-e.x,  0.0)));
-      float mr = luma(sampleRGB(uv + vec2( e.x,  0.0)));
-      float bl = luma(sampleRGB(uv + vec2(-e.x, -e.y)));
-      float bc = luma(sampleRGB(uv + vec2( 0.0, -e.y)));
-      float br = luma(sampleRGB(uv + vec2( e.x, -e.y)));
-
-      float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
-      float gy =  tl + 2.0 * tc + tr - bl - 2.0 * bc - br;
-      return sqrt(gx * gx + gy * gy);
-    }
-
-    void main() {
-      vec2 uv = mapUV(v_uv);
-      vec3 col = sampleRGB(uv);
-      vec3 orig = col;
-
-      float edge = edgeSobel(uv);
-      float dc = darkChannel(uv);
-      float l = luma(col);
-
-      float A = max(max(u_A.r, max(u_A.g, u_A.b)), 0.25);
-      float t = 1.0 - u_dehaze * 0.86 * (dc / A);
-      t = clamp(t, u_t0, 1.0);
-
-      // Sky protection (bright smooth top region)
-      float skyRegion = smoothstep(0.50, 0.82, v_uv.y);
-      float skyW = skyRegion
-                 * smoothstep(0.50, 0.78, l)
-                 * (1.0 - smoothstep(0.06, 0.22, edge));
-      skyW *= u_skyProtect;
-      t = mix(t, 1.0, skyW * 0.9);
-
-      vec3 J = (col - u_A) / max(t, 0.12) + u_A;
-
-      // Local detail / unsharp
-      vec3 blur = (
-        sampleRGB(uv + vec2(u_step.x * 0.9, 0.0)) +
-        sampleRGB(uv - vec2(u_step.x * 0.9, 0.0)) +
-        sampleRGB(uv + vec2(0.0, u_step.y * 0.9)) +
-        sampleRGB(uv - vec2(0.0, u_step.y * 0.9))
-      ) * 0.25;
-      J += (J - blur) * (u_detail * 1.5);
-
-      // Night boost
-      if (u_night > 0.001) {
-        vec3 Jsafe = max(J, vec3(0.0001));
-        vec3 lift = pow(Jsafe, vec3(0.58));
-
-        vec3 nb = (
-          pow(max(sampleRGB(uv + vec2(u_step.x, 0.0)), vec3(0.0001)), vec3(0.58)) +
-          pow(max(sampleRGB(uv - vec2(u_step.x, 0.0)), vec3(0.0001)), vec3(0.58)) +
-          pow(max(sampleRGB(uv + vec2(0.0, u_step.y)), vec3(0.0001)), vec3(0.58)) +
-          pow(max(sampleRGB(uv - vec2(0.0, u_step.y)), vec3(0.0001)), vec3(0.58))
-        ) * 0.25;
-
-        lift = mix(lift, nb, 0.28);
-
-        float L = max(lift.r, max(lift.g, lift.b));
-        float comp = 1.0 / (1.0 + u_glare * max(L - 0.62, 0.0) * 1.8);
-        lift *= comp;
-        lift *= vec3(1.05, 1.01, 0.94);
-
-        J = mix(J, lift, clamp(u_night, 0.0, 1.0));
+  const visited=new Uint8Array(MW*MH);
+  const stack=new Int32Array(MW*MH);
+  const comps=[];
+  for(let y=roiY;y<MH-1;y++){
+    for(let x=1;x<MW-1;x++){
+      const idx=y*MW+x;
+      if(diff[idx] && !visited[idx]){
+        let sp=0; stack[sp++]=idx; visited[idx]=1;
+        let minX=x,maxX=x,minY=y,maxY=y,area=0,sumL=0,sumEdge=0;
+        while(sp>0){
+          const p=stack[--sp];
+          const py=(p/MW)|0, px=p%MW;
+          area++; sumL+=lumBuf[p];
+          if(px<minX)minX=px; if(px>maxX)maxX=px; if(py<minY)minY=py; if(py>maxY)maxY=py;
+          const neighbors=[p-1,p+1,p-MW,p+MW];
+          for(const q of neighbors){
+            if(q<0||q>=MW*MH) continue;
+            const qy=(q/MW)|0, qx=q%MW;
+            if(qy<roiY||qy>=MH-1||qx<1||qx>=MW-1) continue;
+            if(diff[q]&&!visited[q]){ visited[q]=1; if(sp<stack.length) stack[sp++]=q; }
+          }
+        }
+        const bw=maxX-minX+1, bh=maxY-minY+1;
+        if(area>=18 && bw>=3 && bh>=3 && bw<MW*0.55 && bh<MH*0.7){
+          const cx=(minX+maxX)/2/MW, cy=(minY+maxY)/2/MH;
+          const bottomY=maxY/MH;
+          comps.push({x:minX/MW,y:minY/MH,w:bw/MW,h:bh/MH,area,cx,cy,bottomY,meanL:sumL/area});
+        }
       }
-
-      // Cartoon
-      if (u_cartoon > 0.001) {
-        vec3 pc = floor(clamp(J, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
-        float pl = luma(pc);
-        pc = mix(vec3(pl), pc, 1.5);
-        float outline = 1.0 - smoothstep(0.07, 0.2, edge);
-        vec3 cart = pc * outline;
-        J = mix(J, cart, clamp(u_cartoon, 0.0, 1.0));
-      }
-
-      // Lane edge highlight (road region)
-      if (u_lane > 0.001) {
-        float roadY = 1.0 - smoothstep(0.42, 0.62, v_uv.y);
-        float rx = abs(v_uv.x - 0.5) / max(0.06, (0.60 - v_uv.y) * 1.25);
-        float roadW = roadY * (1.0 - smoothstep(0.65, 1.05, rx));
-        float laneMask = smoothstep(0.16, 0.34, edge)
-                       * smoothstep(0.40, 0.72, luma(J));
-        vec3 tint = vec3(1.0, 0.9, 0.28);
-        J = mix(J, tint, laneMask * roadW * u_lane * 0.9);
-      }
-
-      // Color grading
-      J *= u_exposure;
-      J = (J - 0.5) * u_contrast + 0.5;
-      float lj = luma(J);
-      J = mix(vec3(lj), J, u_saturation);
-      J = clamp(J, 0.0, 1.0);
-
-      // Compare split
-      vec3 outCol = J;
-      if (u_compare > 0.001 && v_uv.x < u_compare) {
-        outCol = orig;
-      }
-
-      gl_FragColor = vec4(outCol, 1.0);
     }
-  `;
+  }
 
-  function initGL() {
-    gl = glcanvas.getContext('webgl', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance'
-    }) || glcanvas.getContext('experimental-webgl', {
-      alpha: false,
-      preserveDrawingBuffer: true
-    });
-
-    if (!gl) return false;
-
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        console.error('Shader compile error:', gl.getShaderInfoLog(sh));
-      }
-      return sh;
-    };
-
-    const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-
-    program = gl.createProgram();
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      console.error('Program link error:', gl.getProgramInfoLog(program));
-      return false;
+  // Merge overlapping comps
+  const boxes=[];
+  comps.sort((a,b)=>b.area-a.area);
+  for(const c of comps){
+    let merged=false;
+    for(const b of boxes){
+      const ix=Math.max(0,Math.min(b.x+b.w,c.x+c.w)-Math.max(b.x,c.x));
+      const iy=Math.max(0,Math.min(b.y+b.h,c.y+c.h)-Math.max(b.y,c.y));
+      const inter=ix*iy;
+      if(inter>0.30*Math.min(b.w*b.h,c.w*c.h)){ merged=true; break; }
     }
+    if(!merged) boxes.push({...c});
+  }
 
-    gl.useProgram(program);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    );
-
-    const aPos = gl.getAttribLocation(program, 'a_pos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-    texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-
-    const names = [
-      'u_tex', 'u_scale', 'u_step', 'u_mirror', 'u_compare',
-      'u_dehaze', 'u_night', 'u_lane', 'u_cartoon',
-      'u_A', 'u_t0', 'u_exposure', 'u_contrast',
-      'u_saturation', 'u_detail', 'u_glare', 'u_skyProtect'
-    ];
-    names.forEach(n => { uni[n] = gl.getUniformLocation(program, n); });
-
-    gl.activeTexture(gl.TEXTURE0);
+  // ROAD MASK + vehicle plausibility filter
+  const filtered=boxes.filter(b=>{
+    // Must be in road trapezoid
+    if(!isInRoad(b.cx, b.bottomY, 0.02)) return false;
+    // Exclude near-horizon tiny noise
+    if(b.bottomY < 0.50) return false;
+    // Exclude huge background/whole-road blobs
+    if(b.w > 0.55 && b.h > 0.45) return false;
+    // Exclude thin horizontal lane lines (very wide, very short)
+    if(b.w / Math.max(0.001,b.h) > 4.5) return false;
+    // Exclude very thin vertical poles
+    if(b.h / Math.max(0.001,b.w) > 4.0) return false;
+    // Exclude tiny far noise
+    const minArea = 0.0012; // normalized
+    if(b.w*b.h < minArea) return false;
+    // Mean brightness plausibility: vehicles are rarely pure white sky
+    if(b.meanL > 0.93) return false;
     return true;
-  }
+  }).slice(0,6);
 
-  // ======================================================
-  // CANVAS RESIZE + HUD SAFE AREAS
-  // ======================================================
-  function resizeCanvases() {
-    const cssW = window.innerWidth;
-    const cssH = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const basePixels = cssW * cssH * dpr * dpr;
-    const maxPixels = 820000 * state.quality;
-    const scale = Math.min(1, Math.sqrt(maxPixels / Math.max(1, basePixels)));
-
-    let w = Math.floor(cssW * dpr * scale);
-    let h = Math.floor(cssH * dpr * scale);
-    w = Math.max(320, w & ~1);
-    h = Math.max(240, h & ~1);
-
-    if (glcanvas.width !== w || glcanvas.height !== h) {
-      glcanvas.width = w;
-      glcanvas.height = h;
-      hudcanvas.width = w;
-      hudcanvas.height = h;
-      if (gl) gl.viewport(0, 0, w, h);
+  // Track association
+  const newTracks=[]; const used=new Set();
+  for(const box of filtered){
+    let best=-1,bestIou=0;
+    for(let i=0;i<state.tracks.length;i++){
+      if(used.has(i)) continue;
+      const iou=computeIoU(box,state.tracks[i]);
+      if(iou>bestIou){ bestIou=iou; best=i; }
     }
-
-    const sy = h / Math.max(1, cssH);
-    const topRect = document.querySelector('.top-bar').getBoundingClientRect();
-    const botRect = document.querySelector('.bottom-bar').getBoundingClientRect();
-
-    state.hudTop = Math.max(0, topRect.bottom + 8) * sy;
-    state.hudBottomY = Math.max(0, botRect.top - 10) * sy;
-  }
-
-  window.addEventListener('resize', resizeCanvases);
-  window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 300));
-
-  // ======================================================
-  // CAMERA
-  // ======================================================
-  function stopRecordingIfNeeded() {
-    if (state.recording) stopRecording();
-  }
-
-  function stopCamera() {
-    stopRecordingIfNeeded();
-    if (video.srcObject) {
-      try {
-        video.srcObject.getTracks().forEach(t => t.stop());
-      } catch (e) {}
-      video.srcObject = null;
-    }
-    state.running = false;
-    state.torch = false;
-    torchBtn.classList.remove('on');
-  }
-
-  async function startCamera() {
-    stopCamera();
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      overlayMsg.textContent = 'Camera ke liye HTTPS zaroori hai. Is page ko Netlify/GitHub Pages par host karein.';
-      showToast('Camera ke liye HTTPS chahiye');
-      return;
-    }
-
-    const attempts = [
-      { video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false },
-      { video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-      { video: { facingMode: state.facingMode }, audio: false },
-      { video: true, audio: false }
-    ];
-
-    let stream = null;
-    for (const c of attempts) {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia(c);
-        break;
-      } catch (e) {}
-    }
-
-    if (!stream) {
-      overlayMsg.textContent = 'Camera nahi mila. Permission check karein aur page reload karein.';
-      showToast('Camera permission denied / unavailable');
-      return;
-    }
-
-    video.srcObject = stream;
-    video.muted = true;
-    video.setAttribute('playsinline', '');
-    try { await video.play(); } catch (e) {}
-
-    await new Promise((res) => {
-      if (video.videoWidth) return res();
-      video.onloadedmetadata = () => res();
-      setTimeout(res, 1500);
-    });
-
-    videoW = video.videoWidth || 1280;
-    videoH = video.videoHeight || 720;
-
-    const track = stream.getVideoTracks()[0];
-    state.torchAvailable = false;
-    try {
-      const caps = track.getCapabilities ? track.getCapabilities() : {};
-      state.torchAvailable = !!caps.torch;
-    } catch (e) {}
-    torchBtn.style.opacity = state.torchAvailable ? '1' : '0.4';
-
-    state.metricsInit = false;
-    state.paramsInitialized = false;
-    state.running = true;
-
-    overlay.classList.add('hidden');
-    resizeCanvases();
-    acquireWakeLock();
-    initAudio();
-
-    if (state.settings.gpsSpeed && !state.gpsOn) {
-      toggleGps(true);
-    }
-
-    showToast('Fog Vision active');
-  }
-
-  async function toggleTorch() {
-    if (!state.torchAvailable) {
-      showToast('Is camera par torch available nahi');
-      return;
-    }
-    const stream = video.srcObject;
-    if (!stream) return;
-    const track = stream.getVideoTracks()[0];
-    const next = !state.torch;
-    try {
-      await track.applyConstraints({ advanced: [{ torch: next }] });
-      state.torch = next;
-      torchBtn.classList.toggle('on', next);
-    } catch (e) {
-      showToast('Torch on nahi ho saka');
-    }
-  }
-
-  function flipCamera() {
-    state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
-    startCamera();
-  }
-
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  }
-
-  // ======================================================
-  // WAKE LOCK + AUDIO + GPS
-  // ======================================================
-  async function acquireWakeLock() {
-    try {
-      if ('wakeLock' in navigator) {
-        state.wakeLock = await navigator.wakeLock.request('screen');
-      }
-    } catch (e) {}
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.running) {
-      acquireWakeLock();
-      resizeCanvases();
-    }
-  });
-
-  function initAudio() {
-    if (state.audioCtx) return;
-    try {
-      state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) {}
-  }
-
-  function beep() {
-    if (!state.settings.soundAlert || !state.audioCtx) return;
-    const now = performance.now();
-    if (now - state.lastBeep < 12000) return;
-    state.lastBeep = now;
-
-    const ctx = state.audioCtx;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-
-    [0, 0.22].forEach((offset, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = idx === 0 ? 880 : 660;
-
-      const t0 = ctx.currentTime + offset;
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.18);
-    });
-  }
-
-  function haversine(lat1, lon1, lat2, lon2) {
-    const R = 6371000;
-    const toRad = d => d * Math.PI / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 +
-              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-              Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-  }
-
-  function toggleGps(enable) {
-    state.gpsOn = enable;
-    state.gpsFix = false;
-
-    if (!enable) {
-      if (state.gpsWatchId != null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(state.gpsWatchId);
-      }
-      state.gpsWatchId = null;
-      state.gpsSpeed = 0;
-      state.gpsLastPos = null;
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      showToast('GPS available nahi hai');
-      state.gpsOn = false;
-      state.settings.gpsSpeed = false;
-      syncSettingsUI();
-      saveSettings();
-      return;
-    }
-
-    state.gpsWatchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const c = pos.coords;
-        let newSpeed = null;
-
-        if (typeof c.speed === 'number' && !isNaN(c.speed) && c.speed >= 0) {
-          newSpeed = c.speed * 3.6;
-        } else if (state.gpsLastPos) {
-          const dt = (pos.timestamp - state.gpsLastPos.t) / 1000;
-          if (dt > 0.5 && dt < 12) {
-            const dist = haversine(
-              state.gpsLastPos.lat, state.gpsLastPos.lon,
-              c.latitude, c.longitude
-            );
-            newSpeed = (dist / dt) * 3.6;
-          }
-        }
-
-        state.gpsLastPos = { lat: c.latitude, lon: c.longitude, t: pos.timestamp };
-        state.gpsFix = true;
-
-        if (newSpeed != null) {
-          newSpeed = clamp(newSpeed, 0, 250);
-          state.gpsSpeed = lerp(state.gpsSpeed, newSpeed, 0.35);
-          if (state.gpsSpeed < 1.5) state.gpsSpeed = 0;
-        }
-      },
-      (err) => {
-        console.warn('GPS error', err);
-        if (err.code === 1) {
-          showToast('Location permission denied');
-          state.gpsOn = false;
-          state.settings.gpsSpeed = false;
-          syncSettingsUI();
-          saveSettings();
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 }
-    );
-  }
-
-  // ======================================================
-  // FOG METRICS (AUTO DETECTION)
-  // ======================================================
-  const MW = 96, MH = 54;
-  const mCanvas = document.createElement('canvas');
-  mCanvas.width = MW;
-  mCanvas.height = MH;
-  const mCtx = mCanvas.getContext('2d', { willReadFrequently: true });
-  const lumBuf = new Float32Array(MW * MH);
-
-  function updateMetrics() {
-    if (!video.videoWidth) return;
-
-    try {
-      mCtx.drawImage(video, 0, 0, MW, MH);
-    } catch (e) { return; }
-
-    let data;
-    try {
-      data = mCtx.getImageData(0, 0, MW, MH).data;
-    } catch (e) { return; }
-
-    const skyEnd = Math.floor(MH * 0.34);
-    let sumL = 0, nAll = 0;
-    let sumLL = 0, sumLL2 = 0, sumBright = 0, nLow = 0;
-    let brightR = 0, brightG = 0, brightB = 0, brightW = 0;
-
-    for (let y = 0; y < MH; y++) {
-      for (let x = 0; x < MW; x++) {
-        const i = (y * MW + x) * 4;
-        const r = data[i] / 255;
-        const g = data[i + 1] / 255;
-        const b = data[i + 2] / 255;
-        const l = 0.299 * r + 0.587 * g + 0.114 * b;
-        lumBuf[y * MW + x] = l;
-
-        const mx = Math.max(r, g, b);
-        const mn = Math.min(r, g, b);
-        const sat = mx - mn;
-
-        sumL += l;
-        nAll++;
-
-        if (y >= skyEnd) {
-          sumLL += l;
-          sumLL2 += l * l;
-          nLow++;
-          if (l > 0.62 && sat < 0.16) sumBright++;
-
-          if (l > 0.66 && sat < 0.30) {
-            const w = Math.pow(l - 0.6, 2);
-            brightR += r * w;
-            brightG += g * w;
-            brightB += b * w;
-            brightW += w;
-          }
-        }
-      }
-    }
-
-    let gradSum = 0, gradCount = 0;
-    let centerGrad = 0, centerCount = 0;
-
-    for (let y = skyEnd; y < MH - 1; y++) {
-      for (let x = 0; x < MW - 1; x++) {
-        const l0 = lumBuf[y * MW + x];
-        const gx = lumBuf[y * MW + x + 1] - l0;
-        const gy = lumBuf[(y + 1) * MW + x] - l0;
-        const gm = Math.sqrt(gx * gx + gy * gy);
-
-        gradSum += gm;
-        gradCount++;
-
-        if (x >= 28 && x <= 68 && y >= 24 && y <= 46) {
-          centerGrad += gm;
-          centerCount++;
-        }
-      }
-    }
-
-    const meanL = sumL / Math.max(1, nAll);
-    const meanLL = sumLL / Math.max(1, nLow);
-    const contrastL = Math.sqrt(Math.max(0, sumLL2 / Math.max(1, nLow) - meanLL * meanLL));
-    const edgeDen = gradCount ? gradSum / gradCount : 0.05;
-    const brightFrac = sumBright / Math.max(1, nLow);
-    const centerEdge = centerCount ? centerGrad / centerCount : 0.05;
-
-    let score = (
-      brightFrac * 0.56 +
-      (1 - clamp(contrastL * 4.2, 0, 1)) * 0.27 +
-      (1 - clamp(edgeDen * 9.0, 0, 1)) * 0.17
-    ) * 100;
-
-    let fogRaw = clamp((score - 10) * 1.38, 0, 100);
-
-    if (meanL < 0.10) fogRaw *= smoothstep(0.02, 0.10, meanL);
-    if (brightFrac < 0.04) fogRaw = Math.min(fogRaw, 35);
-
-    // Atmospheric light estimate
-    let Aest;
-    if (brightW > 0.0001) {
-      const ar = clamp(brightR / brightW, 0.78, 0.97);
-      const ag = clamp(brightG / brightW, 0.78, 0.97);
-      const ab = clamp(brightB / brightW, 0.78, 0.97);
-      Aest = [ar, ag, ab];
-    } else {
-      const v = clamp(0.80 + (1 - clamp(contrastL * 3, 0, 1)) * 0.10, 0.78, 0.92);
-      Aest = [v, v, v];
-    }
-
-    if (!state.metricsInit) {
-      state.metricsInit = true;
-      state.cur.fog = fogRaw;
-      state.cur.luma = meanL;
-      state.cur.A = Aest.slice();
-    } else {
-      state.cur.fog = lerp(state.cur.fog, fogRaw, 0.16);
-      state.cur.luma = lerp(state.cur.luma, meanL, 0.20);
-      for (let k = 0; k < 3; k++) {
-        state.cur.A[k] = lerp(state.cur.A[k], Aest[k], 0.10);
-      }
-    }
-
-    updateTargets();
-
-    if (!state.paramsInitialized) {
-      state.paramsInitialized = true;
-      Object.assign(state.params, state.targets);
-    }
-
-    if (state.cur.fog >= 72) beep();
-
-    // expose for debugging if needed
-    state.raw = { fogRaw, meanL, contrastL, edgeDen, brightFrac, centerEdge };
-  }
-
-  // ======================================================
-  // MODE TARGETS (AUTO + MANUAL)
-  // ======================================================
-  function updateTargets() {
-    const fogN = clamp(state.cur.fog / 100, 0, 1);
-    const meanL = state.cur.luma;
-    const nightLevel = smoothstep(0.26, 0.07, meanL);
-    const t = state.targets;
-    const mode = state.mode;
-
-    if (mode === 'off') {
-      Object.assign(t, {
-        dehaze: 0, night: 0, lane: 0, cartoon: 0,
-        exposure: 1, contrast: 1, saturation: 1,
-        detail: 0, t0: 0.12, glare: 0, skyProtect: 0
-      });
-      return;
-    }
-
-    const fogDehaze = smoothstep(0.05, 0.72, fogN) * 1.1 + fogN * 0.28;
-    const t0Fog = clamp(0.45 - fogN * 0.25, 0.17, 0.45);
-
-    if (mode === 'auto') {
-      t.dehaze = clamp(fogDehaze, 0, 1.5);
-      t.night = nightLevel * 0.95;
-      if (nightLevel > 0.45 && fogN > 0.2) {
-        t.dehaze = Math.max(t.dehaze, 0.9);
-      }
-      t.lane = 0;
-      t.cartoon = 0;
-      t.exposure = 1.0 + fogN * 0.16 + nightLevel * 0.28;
-      t.contrast = 1.0 + fogN * 0.38 + nightLevel * 0.16;
-      t.saturation = 1.04 + fogN * 0.42;
-      t.detail = 0.18 + fogN * 0.62;
-      t.t0 = t0Fog;
-      t.glare = nightLevel * 0.85 + fogN * 0.22;
-      t.skyProtect = 1.0;
-    } else if (mode === 'fog') {
-      t.dehaze = clamp(0.72 + fogN * 0.75, 0, 1.5);
-      t.night = nightLevel * 0.45;
-      t.lane = 0;
-      t.cartoon = 0;
-      t.exposure = 1.04 + fogN * 0.20 + nightLevel * 0.12;
-      t.contrast = 1.12 + fogN * 0.35;
-      t.saturation = 1.18 + fogN * 0.35;
-      t.detail = 0.45 + fogN * 0.55;
-      t.t0 = Math.max(0.16, t0Fog * 0.92);
-      t.glare = 0.25 + nightLevel * 0.30;
-      t.skyProtect = 1.0;
-    } else if (mode === 'lane') {
-      t.dehaze = clamp(0.60 + fogN * 0.55, 0, 1.25);
-      t.night = nightLevel * 0.55;
-      t.lane = 1.0;
-      t.cartoon = 0;
-      t.exposure = 1.03 + nightLevel * 0.15;
-      t.contrast = 1.16 + fogN * 0.25;
-      t.saturation = 1.02;
-      t.detail = 0.55;
-      t.t0 = t0Fog;
-      t.glare = 0.30;
-      t.skyProtect = 1.0;
-    } else if (mode === 'night') {
-      t.dehaze = clamp(0.32 + fogN * 0.62, 0, 1.1);
-      t.night = 1.0;
-      t.lane = 0;
-      t.cartoon = 0;
-      t.exposure = 1.16;
-      t.contrast = 1.12;
-      t.saturation = 1.10;
-      t.detail = 0.50;
-      t.t0 = 0.30;
-      t.glare = 0.95;
-      t.skyProtect = 0.80;
-    } else if (mode === 'cartoon') {
-      t.dehaze = clamp(0.35 + fogN * 0.40, 0, 0.9);
-      t.night = nightLevel * 0.35;
-      t.lane = 0;
-      t.cartoon = 1.0;
-      t.exposure = 1.03;
-      t.contrast = 1.05;
-      t.saturation = 1.12;
-      t.detail = 0.15;
-      t.t0 = 0.35;
-      t.glare = 0.20;
-      t.skyProtect = 1.0;
-    }
-  }
-
-  function smoothParams(dt) {
-    const k = 1 - Math.exp(-dt * 6.5);
-    const p = state.params;
-    const t = state.targets;
-    for (const key in t) {
-      p[key] = lerp(p[key], t[key], k);
-    }
-  }
-
-  // ======================================================
-  // RENDER GL
-  // ======================================================
-  function renderGL() {
-    if (!gl || !video.videoWidth) return;
-
-    const cw = glcanvas.width;
-    const ch = glcanvas.height;
-    const va = videoW / videoH;
-    const ca = cw / ch;
-
-    let sx = 1, sy = 1;
-    if (va > ca) sx = ca / va;
-    else sy = va / ca;
-
-    gl.useProgram(program);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-
-    try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-    } catch (e) {
-      return;
-    }
-
-    const p = state.params;
-
-    gl.uniform1i(uni.u_tex, 0);
-    gl.uniform2f(uni.u_scale, sx, sy);
-    gl.uniform2f(uni.u_step, 3.0 / videoW, 3.0 / videoH);
-    gl.uniform1f(uni.u_mirror, state.settings.mirror ? 1 : 0);
-    gl.uniform1f(uni.u_compare, state.compareOn ? 0.5 : 0.0);
-    gl.uniform1f(uni.u_dehaze, p.dehaze);
-    gl.uniform1f(uni.u_night, p.night);
-    gl.uniform1f(uni.u_lane, p.lane);
-    gl.uniform1f(uni.u_cartoon, p.cartoon);
-    gl.uniform3f(uni.u_A, state.cur.A[0], state.cur.A[1], state.cur.A[2]);
-    gl.uniform1f(uni.u_t0, p.t0);
-    gl.uniform1f(uni.u_exposure, p.exposure);
-    gl.uniform1f(uni.u_contrast, p.contrast);
-    gl.uniform1f(uni.u_saturation, p.saturation);
-    gl.uniform1f(uni.u_detail, p.detail);
-    gl.uniform1f(uni.u_glare, p.glare);
-    gl.uniform1f(uni.u_skyProtect, p.skyProtect);
-
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-
-  // ======================================================
-  // HUD DRAWING (2D OVERLAY)
-  // ======================================================
-  function pathRoundRect(ctx, x, y, w, h, r) {
-    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-
-  function drawHUD(tSec) {
-    const w = hudcanvas.width;
-    const h = hudcanvas.height;
-    const ctx = hctx;
-
-    ctx.clearRect(0, 0, w, h);
-    if (!state.running) return;
-
-    const S = Math.min(w, h);
-    const fs = S * 0.038;
-    const pad = S * 0.032;
-    const fog = state.cur.fog;
-    const fogPct = Math.round(clamp(fog, 0, 100));
-    const visM = Math.max(6, Math.round(350 * Math.pow(1 - clamp(fog / 100, 0, 1), 2.0)));
-
-    // ---------- 1) Lane guides ----------
-    const showLane = state.settings.laneHud && (
-      state.mode === 'lane' ||
-      (state.mode === 'auto' && fog >= 32) ||
-      (state.mode === 'fog' && fog >= 40)
-    );
-
-    if (showLane) {
-      const vpY = h * 0.44;
-      const lbx = w * 0.08, lby = h * 0.97;
-      const rbx = w * 0.92, rby = h * 0.97;
-      const ltx = w * 0.475, lty = vpY + h * 0.02;
-      const rtx = w * 0.525, rty = vpY + h * 0.02;
-
-      ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = '#5DE8FF';
-      ctx.lineWidth = Math.max(2, S * 0.007);
-      ctx.setLineDash([S * 0.045, S * 0.035]);
-
-      ctx.beginPath();
-      ctx.moveTo(ltx, lty);
-      ctx.lineTo(lbx, lby);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(rtx, rty);
-      ctx.lineTo(rbx, rby);
-      ctx.stroke();
-
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 0.22;
-      ctx.lineWidth = Math.max(1, S * 0.003);
-
-      [0.35, 0.58, 0.82].forEach((p) => {
-        const xL = lerp(ltx, lbx, p);
-        const y = lerp(lty, lby, p);
-        const xR = lerp(rtx, rbx, p);
-        ctx.beginPath();
-        ctx.moveTo(xL, y);
-        ctx.lineTo(xR, y);
-        ctx.stroke();
-      });
-      ctx.restore();
-    }
-
-    // ---------- 2) Alignment grid ----------
-    if (state.settings.alignGrid) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = Math.max(1, S * 0.002);
-
-      for (let i = 1; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(w * i / 3, 0);
-        ctx.lineTo(w * i / 3, h);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(0, h * i / 3);
-        ctx.lineTo(w, h * i / 3);
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, S * 0.06, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // ---------- 3) Compare divider ----------
-    if (state.compareOn) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = Math.max(2, S * 0.004);
-      ctx.beginPath();
-      ctx.moveTo(w / 2, 0);
-      ctx.lineTo(w / 2, h);
-      ctx.stroke();
-
-      ctx.font = `700 ${fs * 0.7}px ${SANS}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-
-      const ly = Math.min(state.hudBottomY - fs * 1.6, state.hudTop + S * 0.30);
-
-      [['BEFORE', w * 0.25], ['AFTER', w * 0.75]].forEach(([txt, cx]) => {
-        const tw = ctx.measureText(txt).width;
-        pathRoundRect(ctx, cx - tw / 2 - S * 0.02, ly, tw + S * 0.04, fs * 1.2, fs * 0.3);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.fillText(txt, cx, ly + fs * 0.16);
-      });
-      ctx.restore();
-    }
-
-    // ---------- 4) Fog meter ----------
-    let pillH = fs * 2.35;
-    if (state.settings.fogMeter) {
-      const pillW = S * 0.36;
-      pillH = fs * 2.35;
-      const x0 = pad;
-      const y0 = state.hudTop;
-
-      ctx.save();
-      pathRoundRect(ctx, x0, y0, pillW, pillH, S * 0.022);
-      ctx.fillStyle = 'rgba(6,10,16,0.64)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-      ctx.lineWidth = Math.max(1, S * 0.002);
-      ctx.stroke();
-
-      let col = '#7CFF8A';
-      if (fogPct >= 30) col = '#FFD84D';
-      if (fogPct >= 55) col = '#FF9800';
-      if (fogPct >= 72) col = '#FF4D4D';
-
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-
-      ctx.fillStyle = col;
-      ctx.font = `800 ${fs * 0.95}px ${SANS}`;
-      ctx.fillText(`FOG ${fogPct}%`, x0 + pillW * 0.08, y0 + pillH * 0.12);
-
-      ctx.fillStyle = 'rgba(230,238,248,0.85)';
-      ctx.font = `600 ${fs * 0.68}px ${SANS}`;
-      ctx.fillText(`VIS ~ ${visM} m`, x0 + pillW * 0.08, y0 + pillH * 0.58);
-
-      const barX = x0 + pillW * 0.08;
-      const barY = y0 + pillH * 0.86;
-      const barW = pillW * 0.84;
-      const barH = Math.max(3, S * 0.008);
-
-      pathRoundRect(ctx, barX, barY - barH / 2, barW, barH, barH / 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.fill();
-
-      pathRoundRect(ctx, barX, barY - barH / 2, Math.max(barH, barW * fogPct / 100), barH, barH / 2);
-      ctx.fillStyle = col;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // ---------- 5) Low visibility warning ----------
-    if (fog >= 68) {
-      const pulse = 0.62 + 0.38 * Math.sin(tSec * 5.0);
-      const msg = fog >= 86 ? 'EXTREME FOG • STOP IF SAFE' : 'LOW VISIBILITY • SLOW DOWN';
-      const fsz = fs * 0.82;
-
-      ctx.save();
-      ctx.font = `800 ${fsz}px ${SANS}`;
-      const tw = ctx.measureText(msg).width;
-      const bw = tw + S * 0.06;
-      const bh = fsz * 1.9;
-      const bx = (w - bw) / 2;
-      const by = state.hudTop + pillH + S * 0.025;
-
-      pathRoundRect(ctx, bx, by, bw, bh, bh * 0.35);
-      ctx.fillStyle = fog >= 86
-        ? `rgba(190,20,20,${0.78 * pulse})`
-        : `rgba(120,64,0,${0.75 * pulse})`;
-      ctx.fill();
-
-      ctx.strokeStyle = `rgba(255,255,255,${0.35 * pulse})`;
-      ctx.lineWidth = Math.max(1, S * 0.0025);
-      ctx.stroke();
-
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(msg, w / 2, by + bh / 2 + fsz * 0.02);
-      ctx.restore();
-    }
-
-    // ---------- 6) GPS speed ----------
-    if (state.gpsOn) {
-      const kmh = Math.round(state.gpsSpeed < 2 ? 0 : state.gpsSpeed);
-      const spFs = fs * 1.85;
-
-      ctx.save();
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-
-      const sx = pad;
-      const sy = state.hudBottomY;
-
-      ctx.font = `800 ${spFs}px ${SANS}`;
-      const txt = state.gpsFix ? String(kmh) : '--';
-      const tw = ctx.measureText(txt).width;
-
-      const unit = ' km/h';
-      ctx.font = `700 ${fs * 0.75}px ${SANS}`;
-      const uw = ctx.measureText(unit).width;
-
-      pathRoundRect(ctx, sx - S * 0.015, sy - spFs * 1.05, tw + uw + S * 0.07, spFs * 1.2, S * 0.02);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fill();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = `800 ${spFs}px ${SANS}`;
-      ctx.fillText(txt, sx, sy);
-
-      ctx.fillStyle = 'rgba(230,238,248,0.8)';
-      ctx.font = `700 ${fs * 0.75}px ${SANS}`;
-      ctx.fillText(unit, sx + tw, sy);
-      ctx.restore();
-    }
-
-    // ---------- 7) FPS ----------
-    if (state.settings.showFps) {
-      ctx.save();
-      ctx.font = `600 ${fs * 0.62}px monospace`;
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(
-        `${state.fps} FPS · Q${state.quality.toFixed(2)}`,
-        w - pad,
-        state.hudBottomY
-      );
-      ctx.restore();
-    }
-
-    // ---------- 8) REC indicator ----------
-    if (state.recording) {
-      const elapsed = Math.floor((performance.now() - state.recStart) / 1000);
-      const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
-      const ss = String(elapsed % 60).padStart(2, '0');
-
-      const rw = S * 0.32;
-      const rx = w - pad - rw;
-      const ry = state.hudTop;
-
-      ctx.save();
-      pathRoundRect(ctx, rx, ry, rw, fs * 1.35, fs * 0.4);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fill();
-
-      const blink = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 6));
-      ctx.beginPath();
-      ctx.arc(rx + S * 0.045, ry + fs * 0.68, fs * 0.24, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,59,48,${blink})`;
-      ctx.fill();
-
-      ctx.fillStyle = '#fff';
-      ctx.font = `700 ${fs * 0.62}px monospace`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`REC ${mm}:${ss}`, rx + S * 0.085, ry + fs * 0.72);
-      ctx.restore();
-    }
-  }
-
-  // ======================================================
-  // RECORDING / SNAPSHOT
-  // ======================================================
-  function compositeRecording() {
-    if (!state.recCanvas) return;
-    const w = glcanvas.width;
-    const h = glcanvas.height;
-
-    if (state.recCanvas.width !== w || state.recCanvas.height !== h) {
-      state.recCanvas.width = w;
-      state.recCanvas.height = h;
-    }
-
-    state.recCtx.drawImage(glcanvas, 0, 0, w, h);
-    state.recCtx.drawImage(hudcanvas, 0, 0, w, h);
-  }
-
-  function startRecording() {
-    if (!state.running) return;
-
-    if (typeof MediaRecorder === 'undefined') {
-      showToast('Recording supported nahi hai');
-      return;
-    }
-
-    try {
-      if (!state.recCanvas) {
-        state.recCanvas = document.createElement('canvas');
-        state.recCtx = state.recCanvas.getContext('2d');
-      }
-
-      state.recCanvas.width = glcanvas.width;
-      state.recCanvas.height = glcanvas.height;
-      state.recCtx.drawImage(glcanvas, 0, 0);
-      state.recCtx.drawImage(hudcanvas, 0, 0);
-
-      state.recStream = state.recCanvas.captureStream(30);
-
-      const candidates = [
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm',
-        'video/mp4'
-      ];
-
-      let mime = '';
-      for (const m of candidates) {
-        if (MediaRecorder.isTypeSupported(m)) {
-          mime = m;
-          break;
-        }
-      }
-
-      state.recChunks = [];
-      state.mediaRecorder = new MediaRecorder(
-        state.recStream,
-        mime
-          ? { mimeType: mime, videoBitsPerSecond: 4500000 }
-          : { videoBitsPerSecond: 4500000 }
-      );
-
-      state.mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) state.recChunks.push(e.data);
+    if(best>=0 && bestIou>0.22){
+      used.add(best);
+      const tb=state.tracks[best];
+      const vx=box.cx-tb.cx, vy=box.bottomY-tb.bottomY;
+      const tr={
+        id:tb.id,
+        x:lerp(tb.x,box.x,0.55), y:lerp(tb.y,box.y,0.55),
+        w:lerp(tb.w,box.w,0.55), h:lerp(tb.h,box.h,0.55),
+        cx:lerp(tb.cx,box.cx,0.55), cy:lerp(tb.cy,box.cy,0.55),
+        bottomY:lerp(tb.bottomY,box.bottomY,0.55),
+        vx:lerp(tb.vx,vx,0.35), vy:lerp(tb.vy,vy,0.35),
+        growth:lerp(tb.growth, (box.w-tb.w)/Math.max(0.01,tb.w), 0.35),
+        age:tb.age+1, miss:0,
+        type:classifyVehicle(box, box.bottomY),
+        meanL:box.meanL
       };
-
-      state.mediaRecorder.onstop = () => {
-        const blob = new Blob(state.recChunks, { type: mime || 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-        a.href = url;
-        a.download = `fogvision_${Date.now()}.${ext}`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showToast('Recording saved');
-      };
-
-      state.mediaRecorder.start(500);
-      state.recording = true;
-      state.recStart = performance.now();
-      recordBtn.classList.add('rec-on');
-      showToast('Recording started');
-    } catch (e) {
-      console.error(e);
-      state.recording = false;
-      showToast('Recording start nahi ho saki');
+      newTracks.push(tr);
+    } else {
+      const type=classifyVehicle(box, box.bottomY);
+      newTracks.push({ id:state.nextTrackId++, x:box.x,y:box.y,w:box.w,h:box.h,cx:box.cx,cy:box.cy,bottomY:box.bottomY,vx:0,vy:0,growth:0,age:1,miss:0,type,meanL:box.meanL });
     }
   }
-
-  function stopRecording() {
-    if (!state.recording) return;
-
-    state.recording = false;
-    recordBtn.classList.remove('rec-on');
-
-    try { state.mediaRecorder?.stop(); } catch (e) {}
-    try { state.recStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
-
-    state.recStream = null;
-    state.mediaRecorder = null;
-    showToast('Saving...');
+  for(let i=0;i<state.tracks.length;i++){
+    if(used.has(i)) continue;
+    const tb=state.tracks[i];
+    if(tb.miss<3 && tb.age>2){ tb.miss++; tb.x+=tb.vx; tb.y+=tb.vy; tb.cx+=tb.vx; tb.cy+=tb.vy; tb.bottomY+=tb.vy; newTracks.push(tb); }
   }
+  state.tracks=newTracks.filter(tr=>tr.age>=2 || tr.miss===0);
+  state.objects=state.tracks;
 
-  function captureSnapshot() {
-    if (!state.running) return;
-
-    const tmp = document.createElement('canvas');
-    tmp.width = glcanvas.width;
-    tmp.height = glcanvas.height;
-    const c = tmp.getContext('2d');
-    c.drawImage(glcanvas, 0, 0);
-    c.drawImage(hudcanvas, 0, 0);
-
-    const a = document.createElement('a');
-    a.href = tmp.toDataURL('image/jpeg', 0.92);
-    a.download = `fogvision_${Date.now()}.jpg`;
-    a.click();
-
-    showToast('Snapshot saved');
-  }
-
-  // ======================================================
-  // MAIN LOOP
-  // ======================================================
-  let lastFrame = 0;
-  let lastMetricsT = 0;
-  let lastT = 0;
-  let lastQualityCheck = 0;
-  let rafStarted = false;
-
-  function ensureLoop() {
-    if (rafStarted) return;
-    rafStarted = true;
-    requestAnimationFrame(loop);
-  }
-
-  function loop(now) {
-    requestAnimationFrame(loop);
-    if (!state.running || !video.videoWidth) return;
-
-    // ~30 FPS cap for battery/thermal safety
-    if (now - lastFrame < 32) return;
-
-    const dt = lastT
-      ? Math.min(0.1, Math.max(0.016, (now - lastT) / 1000))
-      : 0.033;
-
-    lastT = now;
-    lastFrame = now;
-
-    if (now - lastMetricsT > 110) {
-      lastMetricsT = now;
-      updateMetrics();
+  // Collision prediction: same lane + closing
+  if(state.settings.collisionWarn){
+    const laneCenter=state.lane.valid?(state.lane.left+state.lane.right)/2:0.5;
+    let danger=null;
+    for(const tr of state.tracks){
+      const inMyLane=Math.abs(tr.cx-laneCenter) < 0.18;
+      const closing=(tr.vy>0.0015) || (tr.growth>0.015);
+      const near=tr.bottomY>0.58;
+      if(inMyLane && closing && near){ danger=tr; break; }
     }
-
-    smoothParams(dt);
-
-    const t0 = performance.now();
-    renderGL();
-    drawHUD(now / 1000);
-    if (state.recording) compositeRecording();
-    const proc = performance.now() - t0;
-
-    state.procAvg = state.procAvg
-      ? lerp(state.procAvg, proc, 0.08)
-      : proc;
-
-    state.frameCount++;
-    if (now - state.fpsTimer >= 1000) {
-      state.fps = state.frameCount;
-      state.frameCount = 0;
-      state.fpsTimer = now;
-    }
-
-    if (now - lastQualityCheck > 2500) {
-      lastQualityCheck = now;
-
-      if (state.procAvg > 19 && state.quality > 0.55) {
-        state.quality = Math.max(0.5, state.quality - 0.1);
-        resizeCanvases();
-      } else if (state.procAvg < 9 && state.quality < 1.0) {
-        state.quality = Math.min(1.0, state.quality + 0.06);
-        resizeCanvases();
+    if(danger){
+      const now2=performance.now();
+      if(now2-state.lastCollision>8000){
+        state.lastCollision=now2;
+        speak(t('collision')); beep(1000,0.12,0.07);
       }
     }
   }
+}
+function computeIoU(a,b){
+  const x1=Math.max(a.x,b.x), y1=Math.max(a.y,b.y);
+  const x2=Math.min(a.x+a.w,b.x+b.w), y2=Math.min(a.y+a.h,b.y+b.h);
+  const iw=Math.max(0,x2-x1), ih=Math.max(0,y2-y1);
+  const inter=iw*ih, ua=a.w*a.h+b.w*b.h-inter;
+  return ua>0?inter/ua:0;
+}
 
-  // ======================================================
-  // UI EVENTS
-  // ======================================================
-  function showToast(msg) {
-    toast.textContent = msg;
-    toast.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+/* ================= TARGETS ================= */
+function updateTargets(){
+  const fogN=clamp(state.cur.fog/100,0,1);
+  const meanL=state.cur.luma;
+  const nightLevel=smoothstep(0.26,0.07,meanL);
+  const t=state.targets, mode=state.mode, fc=state.fogControl;
+
+  if(mode==='off'){ Object.assign(t,{dehaze:0,night:0,lane:0,cartoon:0,thermal:0,exposure:1,contrast:1,saturation:1,detail:0,t0:0.12,glare:0,skyProtect:0,roadSharp:0,halo:0,tint:0,heat:0}); return; }
+
+  const fogDehaze=smoothstep(0.05,0.72,fogN)*1.1+fogN*0.28;
+  const t0Fog=clamp(0.45-fogN*0.25,0.17,0.45);
+  const visK=fc.visTarget;
+
+  if(mode==='auto'){
+    t.dehaze=clamp(fogDehaze*(0.75+visK*0.6),0,1.5);
+    t.night=nightLevel*0.95;
+    if(nightLevel>0.45 && fogN>0.2) t.dehaze=Math.max(t.dehaze,0.9);
+    t.lane=0; t.cartoon=0; t.thermal=0;
+    t.exposure=1.0+fogN*0.16+nightLevel*0.28;
+    t.contrast=1.0+fogN*0.38+nightLevel*0.16;
+    t.saturation=1.04+fogN*0.42;
+    t.detail=0.18+fogN*0.62;
+    t.t0=t0Fog; t.glare=nightLevel*0.85+fogN*0.22;
+    t.roadSharp=fc.roadSharp*(0.5+fogN*0.6);
+    t.halo=fc.halo; t.tint=fc.tint; t.heat=state.settings.heatmap?1:0;
+  } else if(mode==='fog'){
+    t.dehaze=clamp(0.72+fogN*0.75*(0.7+visK*0.6),0,1.6);
+    t.night=nightLevel*0.45; t.lane=0; t.cartoon=0; t.thermal=0;
+    t.exposure=1.04+fogN*0.20+nightLevel*0.12;
+    t.contrast=1.12+fogN*0.35; t.saturation=1.18+fogN*0.35;
+    t.detail=0.45+fogN*0.55; t.t0=Math.max(0.16,t0Fog*0.92);
+    t.glare=0.25+nightLevel*0.30;
+    t.roadSharp=fc.roadSharp; t.halo=fc.halo; t.tint=fc.tint; t.heat=state.settings.heatmap?1:0;
+  } else if(mode==='lane'){
+    t.dehaze=clamp(0.60+fogN*0.55,0,1.25);
+    t.night=nightLevel*0.55; t.lane=1.0; t.cartoon=0; t.thermal=0;
+    t.exposure=1.03+nightLevel*0.15; t.contrast=1.16+fogN*0.25;
+    t.saturation=1.02; t.detail=0.55; t.t0=t0Fog; t.glare=0.30;
+    t.roadSharp=Math.max(0.7,fc.roadSharp); t.halo=fc.halo; t.tint=fc.tint; t.heat=state.settings.heatmap?1:0;
+  } else if(mode==='night'){
+    t.dehaze=clamp(0.32+fogN*0.62,0,1.1);
+    t.night=1.0; t.lane=0; t.cartoon=0; t.thermal=0;
+    t.exposure=1.16; t.contrast=1.12; t.saturation=1.10; t.detail=0.50; t.t0=0.30; t.glare=0.95;
+    t.roadSharp=fc.roadSharp; t.halo=fc.halo; t.tint=fc.tint; t.heat=state.settings.heatmap?1:0;
+  } else if(mode==='thermal'){
+    t.dehaze=clamp(0.35+fogN*0.40,0,0.9);
+    t.night=0.4; t.lane=0; t.cartoon=0; t.thermal=1.0;
+    t.exposure=1.05; t.contrast=1.10; t.saturation=1.0; t.detail=0.40; t.t0=0.35; t.glare=0.5;
+    t.roadSharp=fc.roadSharp; t.halo=fc.halo; t.tint=fc.tint; t.heat=0;
+  } else if(mode==='road'){
+    t.dehaze=clamp(0.55+fogN*0.65,0,1.35);
+    t.night=nightLevel*0.65; t.lane=0.6; t.cartoon=0; t.thermal=0;
+    t.exposure=1.06+nightLevel*0.18; t.contrast=1.20+fogN*0.25;
+    t.saturation=1.08; t.detail=0.60; t.t0=Math.max(0.18,t0Fog*0.95); t.glare=0.35+nightLevel*0.45;
+    t.roadSharp=Math.max(0.85,fc.roadSharp*1.2); t.halo=fc.halo; t.tint=fc.tint; t.heat=state.settings.heatmap?1:0;
+  } else if(mode==='cartoon'){
+    t.dehaze=clamp(0.35+fogN*0.40,0,0.9);
+    t.night=nightLevel*0.35; t.lane=0; t.cartoon=1.0; t.thermal=0;
+    t.exposure=1.03; t.contrast=1.05; t.saturation=1.12; t.detail=0.15; t.t0=0.35; t.glare=0.20;
+    t.roadSharp=fc.roadSharp; t.halo=fc.halo; t.tint=fc.tint; t.heat=0;
+  }
+  t.skyProtect=fc.skyProtect;
+  if(state.strengthOverride>0){ const mult=state.strengthOverride/100; t.dehaze=clamp(t.dehaze*mult,0,1.6); }
+}
+function smoothParams(dt){
+  const k=1-Math.exp(-dt*6.5), p=state.params, t=state.targets;
+  for(const key in t) p[key]=lerp(p[key],t[key],k);
+}
+
+/* ================= RENDER ================= */
+let prevFbo=null, prevFboTex=null, prevFboW=0, prevFboH=0;
+function ensurePrevFBO(w,h){
+  if(prevFboW===w && prevFboH===h && prevFbo) return;
+  prevFboW=w; prevFboH=h;
+  if(prevFbo){ gl.deleteFramebuffer(prevFbo); gl.deleteTexture(prevFboTex); }
+  prevFbo=gl.createFramebuffer(); prevFboTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,prevFboTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,prevFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,prevFboTex,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+}
+function renderGL(){
+  if(!gl||!video.videoWidth) return;
+  const cw=glcanvas.width, ch=glcanvas.height;
+  const va=videoW/videoH, ca=cw/ch; let sx=1,sy=1;
+  if(va>ca) sx=ca/va; else sy=va/ca;
+  ensurePrevFBO(cw,ch);
+  gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video); }catch(e){ return; }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,prevFboTex);
+  gl.uniform1i(uni.u_tex,0); gl.uniform1i(uni.u_prev,1);
+  gl.uniform2f(uni.u_scale,sx,sy); gl.uniform2f(uni.u_step,3.0/videoW,3.0/videoH);
+  gl.uniform1f(uni.u_mirror,state.settings.mirror?1:0);
+  gl.uniform1f(uni.u_compare,state.compareOn?0.5:0.0);
+  gl.uniform1f(uni.u_dehaze,state.params.dehaze);
+  gl.uniform1f(uni.u_night,state.params.night);
+  gl.uniform1f(uni.u_lane,state.params.lane);
+  gl.uniform1f(uni.u_cartoon,state.params.cartoon);
+  gl.uniform1f(uni.u_thermal,state.params.thermal);
+  gl.uniform3f(uni.u_A,state.cur.A[0],state.cur.A[1],state.cur.A[2]);
+  gl.uniform1f(uni.u_t0,state.params.t0);
+  gl.uniform1f(uni.u_exposure,state.params.exposure);
+  gl.uniform1f(uni.u_contrast,state.params.contrast);
+  gl.uniform1f(uni.u_saturation,state.params.saturation);
+  gl.uniform1f(uni.u_detail,state.params.detail);
+  gl.uniform1f(uni.u_glare,state.params.glare);
+  gl.uniform1f(uni.u_skyProtect,state.params.skyProtect);
+  gl.uniform1f(uni.u_temporal,state.settings.temporal?1:0);
+  gl.uniform1f(uni.u_reflect,0);
+  gl.uniform1f(uni.u_roadSharp,state.params.roadSharp);
+  gl.uniform1f(uni.u_halo,state.params.halo);
+  gl.uniform1f(uni.u_tint,state.params.tint);
+  gl.uniform1f(uni.u_heatOn,state.params.heat);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cw,ch); gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,prevFbo); gl.viewport(0,0,prevFboW,prevFboH);
+  gl.uniform1f(uni.u_temporal,0); gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture);
+}
+
+/* ================= HUD ================= */
+function pathRoundRect(ctx,x,y,w,h,r){ r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+const SANS='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+function drawHUD(tSec){
+  const w=hudcanvas.width, h=hudcanvas.height, ctx=hctx; ctx.clearRect(0,0,w,h);
+  if(!state.running) return;
+  if(state.reflecting){ ctx.save(); ctx.translate(0,h); ctx.scale(1,-1); }
+  const S=Math.min(w,h), fs=S*0.038, pad=S*0.032;
+  const fog=state.cur.fog, fogPct=Math.round(clamp(fog,0,100));
+  const visM=state.visibility, roadClear=Math.round(state.roadClear*100);
+
+  // 1) Lane guides + road mask trapezoid
+  const showLane=state.settings.laneHud && (state.mode==='lane'||state.mode==='road'||(state.mode==='auto'&&fog>=32)||(state.mode==='fog'&&fog>=40));
+  if(showLane){
+    const vpY=h*0.42;
+    let lbx=w*0.08,lby=h*0.97, rbx=w*0.92,rby=h*0.97;
+    if(state.lane.valid){ lbx=state.lane.left*w; rbx=state.lane.right*w; }
+    const ltx=w*0.475,lty=vpY+h*0.02, rtx=w*0.525,rty=vpY+h*0.02;
+    ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle='#5DE8FF'; ctx.lineWidth=Math.max(2,S*0.007); ctx.setLineDash([S*0.045,S*0.035]);
+    ctx.beginPath(); ctx.moveTo(ltx,lty); ctx.lineTo(lbx,lby); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rtx,rty); ctx.lineTo(rbx,rby); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha=0.22; ctx.lineWidth=Math.max(1,S*0.003);
+    [0.35,0.58,0.82].forEach(p=>{ const xL=lerp(ltx,lbx,p), y=lerp(lty,lby,p), xR=lerp(rtx,rbx,p); ctx.beginPath(); ctx.moveTo(xL,y); ctx.lineTo(xR,y); ctx.stroke(); });
+    ctx.globalAlpha=0.85; ctx.fillStyle=state.lane.valid?'#7CFF8A':'#FFB74D'; ctx.font=`700 ${fs*0.62}px ${SANS}`; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText(state.lane.valid?'LANE OK':'LANE ?',lbx+8,lby-S*0.05);
+    ctx.restore();
   }
 
-  // Mode tabs
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach((b) => {
-        b.classList.remove('active', 'active-yellow', 'active-white');
-      });
+  // 2) Alignment grid
+  if(state.settings.alignGrid){
+    ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.lineWidth=Math.max(1,S*0.002);
+    for(let i=1;i<=2;i++){ ctx.beginPath(); ctx.moveTo(w*i/3,0); ctx.lineTo(w*i/3,h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,h*i/3); ctx.lineTo(w,h*i/3); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(w/2,h/2,S*0.06,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  }
 
-      state.mode = btn.dataset.mode;
-
-      if (state.mode === 'night') btn.classList.add('active-yellow');
-      else if (state.mode === 'off') btn.classList.add('active-white');
-      else btn.classList.add('active');
-
-      updateTargets();
+  // 3) Vehicle boxes + type + ID
+  if(state.settings.objectAlerts && state.tracks.length){
+    ctx.save(); const cbSafe=state.settings.cbSafe;
+    const laneCenter=state.lane.valid?(state.lane.left+state.lane.right)/2:0.5;
+    state.tracks.forEach(tr=>{
+      const bx=tr.x*w, by=tr.y*h, bw=tr.w*w, bh=tr.h*h;
+      const inMyLane=Math.abs(tr.cx-laneCenter)<0.18;
+      const closing=(tr.vy>0.0015)||(tr.growth>0.015);
+      const danger=inMyLane && closing && tr.bottomY>0.58;
+      ctx.strokeStyle=danger?(cbSafe?'#00E5FF':'#FF4D4D'):'#FFD84D';
+      ctx.lineWidth=Math.max(2,S*0.004);
+      pathRoundRect(ctx,bx,by,bw,bh,S*0.012); ctx.stroke();
+      ctx.fillStyle=ctx.strokeStyle; ctx.font=`700 ${fs*0.52}px ${SANS}`; ctx.textAlign='left'; ctx.textBaseline='top';
+      const label=`${tr.type} #${tr.id}${danger?' !':''}`;
+      ctx.fillText(label,bx+4,by-fs*0.62);
     });
-  });
-
-  // Start
-  startBtn.addEventListener('click', async () => {
-    startBtn.disabled = true;
-    startBtn.textContent = 'Starting...';
-    initAudio();
-    await startCamera();
-    startBtn.disabled = false;
-    startBtn.textContent = 'Start Camera';
-  });
-
-  flipBtn.addEventListener('click', flipCamera);
-  torchBtn.addEventListener('click', toggleTorch);
-  captureBtn.addEventListener('click', captureSnapshot);
-  fsBtn.addEventListener('click', toggleFullscreen);
-  recordBtn.addEventListener('click', () => {
-    if (state.recording) stopRecording();
-    else startRecording();
-  });
-
-  // Compare: press & hold
-  function setCompare(on) {
-    state.compareOn = on;
-    compareBtn.classList.toggle('on', on);
+    ctx.restore();
   }
 
-  compareBtn.style.touchAction = 'none';
-  compareBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    setCompare(true);
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
-    compareBtn.addEventListener(ev, () => setCompare(false));
-  });
-  compareBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  // Settings sheet
-  gearBtn.addEventListener('click', () => sheet.classList.toggle('open'));
-  closeSheet.addEventListener('click', () => sheet.classList.remove('open'));
-
-  function syncSettingsUI() {
-    setLaneHud.checked = state.settings.laneHud;
-    setFogMeter.checked = state.settings.fogMeter;
-    setSound.checked = state.settings.soundAlert;
-    setGps.checked = state.settings.gpsSpeed;
-    setGrid.checked = state.settings.alignGrid;
-    setFps.checked = state.settings.showFps;
-    setMirror.checked = state.settings.mirror;
+  // 4) Compare divider
+  if(state.compareOn){
+    ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=Math.max(2,S*0.004);
+    ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
+    ctx.font=`700 ${fs*0.7}px ${SANS}`; ctx.textAlign='center'; ctx.textBaseline='top';
+    const ly=Math.min(state.hudBottomY-fs*1.6,state.hudTop+S*0.30);
+    [['BEFORE',w*0.25],['AFTER',w*0.75]].forEach(([txt,cx])=>{ const tw=ctx.measureText(txt).width; pathRoundRect(ctx,cx-tw/2-S*0.02,ly,tw+S*0.04,fs*1.2,fs*0.3); ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fill(); ctx.fillStyle='#fff'; ctx.fillText(txt,cx,ly+fs*0.16); });
+    ctx.restore();
   }
 
-  setLaneHud.addEventListener('change', () => {
-    state.settings.laneHud = setLaneHud.checked;
-    saveSettings();
-  });
-  setFogMeter.addEventListener('change', () => {
-    state.settings.fogMeter = setFogMeter.checked;
-    saveSettings();
-  });
-  setSound.addEventListener('change', () => {
-    state.settings.soundAlert = setSound.checked;
-    saveSettings();
-  });
-  setGrid.addEventListener('change', () => {
-    state.settings.alignGrid = setGrid.checked;
-    saveSettings();
-  });
-  setFps.addEventListener('change', () => {
-    state.settings.showFps = setFps.checked;
-    saveSettings();
-  });
-  setMirror.addEventListener('change', () => {
-    state.settings.mirror = setMirror.checked;
-    saveSettings();
-  });
-  setGps.addEventListener('change', () => {
-    state.settings.gpsSpeed = setGps.checked;
-    toggleGps(setGps.checked);
-    saveSettings();
-  });
-
-  installRow.addEventListener('click', async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      try { await deferredPrompt.userChoice; } catch (e) {}
-      deferredPrompt = null;
-    } else {
-      showToast('Browser menu se "Add to Home Screen" karein');
-    }
-  });
-
-  // Page unload cleanup
-  window.addEventListener('pagehide', () => {
-    stopCamera();
-  });
-
-  // ======================================================
-  // BOOT
-  // ======================================================
-  if (!window.isSecureContext) {
-    overlayMsg.textContent = 'Camera ke liye HTTPS zaroori hai. Is page ko Netlify / GitHub Pages / Vercel par host karein ya localhost use karein.';
+  // 5) Fog meter
+  let pillH=fs*2.35;
+  if(state.settings.fogMeter){
+    const pillW=S*0.42, x0=pad, y0=state.hudTop;
+    ctx.save(); pathRoundRect(ctx,x0,y0,pillW,pillH,S*0.022); ctx.fillStyle='rgba(6,10,16,0.64)'; ctx.fill(); ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=Math.max(1,S*0.002); ctx.stroke();
+    let col='#7CFF8A'; if(fogPct>=30) col=state.settings.cbSafe?'#FFE600':'#FFD84D'; if(fogPct>=55) col=state.settings.cbSafe?'#00E5FF':'#FF9800'; if(fogPct>=72) col=state.settings.cbSafe?'#FF3BD4':'#FF4D4D';
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    ctx.fillStyle=col; ctx.font=`800 ${fs*0.90}px ${SANS}`; ctx.fillText(`FOG ${fogPct}%`,x0+pillW*0.07,y0+pillH*0.10);
+    ctx.fillStyle='rgba(230,238,248,0.85)'; ctx.font=`600 ${fs*0.60}px ${SANS}`;
+    ctx.fillText(`VIS ~ ${visM} m`,x0+pillW*0.07,y0+pillH*0.50);
+    ctx.fillText(`ROAD CLEAR ${roadClear}%`,x0+pillW*0.07,y0+pillH*0.72);
+    const barX=x0+pillW*0.07, barY=y0+pillH*0.92, barW=pillW*0.86, barH=Math.max(3,S*0.007);
+    pathRoundRect(ctx,barX,barY-barH/2,barW,barH,barH/2); ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fill();
+    pathRoundRect(ctx,barX,barY-barH/2,Math.max(barH,barW*fogPct/100),barH,barH/2); ctx.fillStyle=col; ctx.fill();
+    ctx.restore();
   }
 
-  syncSettingsUI();
-
-  if (!initGL()) {
-    overlayMsg.textContent = 'WebGL support nahi hai is browser/device par. Chrome/Edge/Safari latest version use karein.';
-    startBtn.disabled = true;
+  // 6) Warning
+  if(fog>=68 && !state.reflecting){
+    const pulse=0.62+0.38*Math.sin(tSec*5.0), msg=fog>=86?t('stop'):t('slow'), fsz=fs*0.82;
+    ctx.save(); ctx.font=`800 ${fsz}px ${SANS}`; const tw=ctx.measureText(msg).width;
+    const bw=tw+S*0.06, bh=fsz*1.9, bx=(w-bw)/2, by=state.hudTop+pillH+S*0.025;
+    pathRoundRect(ctx,bx,by,bw,bh,bh*0.35); ctx.fillStyle=fog>=86?`rgba(190,20,20,${0.78*pulse})`:`rgba(120,64,0,${0.75*pulse})`; ctx.fill();
+    ctx.strokeStyle=`rgba(255,255,255,${0.35*pulse})`; ctx.lineWidth=Math.max(1,S*0.0025); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(msg,w/2,by+bh/2+fsz*0.02); ctx.restore();
   }
 
-  resizeCanvases();
-  ensureLoop();
+  // 6b) Pothole
+  if(state.settings.roadWarn && state.potholeRisk>0.7 && !state.reflecting){
+    const now=performance.now();
+    if(now-state.lastRoadWarn>9000){ state.lastRoadWarn=now; beep(640,0.12,0.07); speak(t('pothole')); }
+    ctx.save(); ctx.font=`800 ${fs*0.66}px ${SANS}`; ctx.fillStyle='#FFB74D'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillText('⚠ '+t('pothole'),w/2,state.hudBottomY-fs*0.6); ctx.restore();
+  }
 
+  // 7) GPS
+  if(state.gpsOn){
+    const kmh=Math.round(state.gpsSpeed<2?0:state.gpsSpeed), spFs=fs*1.85;
+    ctx.save(); ctx.textAlign='left'; ctx.textBaseline='bottom'; const sx=pad, sy=state.hudBottomY;
+    ctx.font=`800 ${spFs}px ${SANS}`; const txt=state.gpsFix?String(kmh):'--'; const tw=ctx.measureText(txt).width;
+    const unit=' km/h'; ctx.font=`700 ${fs*0.75}px ${SANS}`; const uw=ctx.measureText(unit).width;
+    pathRoundRect(ctx,sx-S*0.015,sy-spFs*1.05,tw+uw+S*0.07,spFs*1.2,S*0.02); ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font=`800 ${spFs}px ${SANS}`; ctx.fillText(txt,sx,sy);
+    ctx.fillStyle='rgba(230,238,248,0.8)'; ctx.font=`700 ${fs*0.75}px ${SANS}`; ctx.fillText(unit,sx+tw,sy);
+    if(state.gpsFix){ const hx=sx+tw+uw+S*0.05, hy=sy-spFs*0.55; ctx.translate(hx,hy); ctx.rotate(state.gpsHeading*Math.PI/180); ctx.beginPath(); ctx.moveTo(0,-spFs*0.32); ctx.lineTo(spFs*0.20,spFs*0.22); ctx.lineTo(0,spFs*0.10); ctx.lineTo(-spFs*0.20,spFs*0.22); ctx.closePath(); ctx.fillStyle='#FF9800'; ctx.fill(); }
+    ctx.restore();
+  }
+
+  // 8) FPS
+  if(state.settings.showFps){
+    ctx.save(); ctx.font=`600 ${fs*0.62}px monospace`; ctx.fillStyle='rgba(255,255,255,0.65)'; ctx.textAlign='right'; ctx.textBaseline='bottom';
+    ctx.fillText(`${state.fps} FPS · Q${state.quality.toFixed(2)}`,w-pad,state.hudBottomY); ctx.restore();
+  }
+
+  // 9) REC
+  if(state.recording){
+    const elapsed=Math.floor((performance.now()-state.recStart)/1000);
+    const mm=String(Math.floor(elapsed/60)).padStart(2,'0'), ss=String(elapsed%60).padStart(2,'0');
+    const rw=S*0.36, rx=w-pad-rw, ry=state.hudTop;
+    ctx.save(); pathRoundRect(ctx,rx,ry,rw,fs*1.35,fs*0.4); ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fill();
+    const blink=0.4+0.6*(0.5+0.5*Math.sin(tSec*6)); ctx.beginPath(); ctx.arc(rx+S*0.045,ry+fs*0.68,fs*0.24,0,Math.PI*2); ctx.fillStyle=`rgba(255,59,48,${blink})`; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font=`700 ${fs*0.60}px monospace`; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(`REC ${mm}:${ss}${state.incidentLock?' 🔒':''}`,rx+S*0.085,ry+fs*0.72); ctx.restore();
+  }
+  if(state.reflecting) ctx.restore();
+}
+
+/* ================= RECORDING / SNAPSHOT ================= */
+function compositeRecording(){
+  if(!state.recCanvas) return;
+  const w=glcanvas.width, h=glcanvas.height;
+  if(state.recCanvas.width!==w||state.recCanvas.height!==h){ state.recCanvas.width=w; state.recCanvas.height=h; }
+  state.recCtx.drawImage(glcanvas,0,0,w,h); state.recCtx.drawImage(hudcanvas,0,0,w,h);
+  const ctx=state.recCtx, d=new Date(), pad2=n=>String(n).padStart(2,'0');
+  const ts=`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  const gps=state.gpsFix?` | ${state.gpsLat.toFixed(5)}, ${state.gpsLon.toFixed(5)} | ${Math.round(state.gpsSpeed)} km/h`:'';
+  ctx.save(); ctx.font=`600 ${Math.max(14,w*0.018)}px monospace`; ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.shadowColor='rgba(0,0,0,0.9)'; ctx.shadowBlur=4; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText(ts+gps,w*0.02,h*0.98); ctx.restore();
+}
+function startRecording(){
+  if(!state.running) return;
+  if(typeof MediaRecorder==='undefined'){ showToast('Recording unsupported'); return; }
+  try{
+    if(!state.recCanvas){ state.recCanvas=document.createElement('canvas'); state.recCtx=state.recCanvas.getContext('2d'); }
+    state.recCanvas.width=glcanvas.width; state.recCanvas.height=glcanvas.height;
+    state.recCtx.drawImage(glcanvas,0,0); state.recCtx.drawImage(hudcanvas,0,0);
+    state.recStream=state.recCanvas.captureStream(30);
+    state.recording=true; state.recStart=performance.now(); recordBtn.classList.add('rec-on');
+    startRecordingSegment(); showToast(t('recStart'));
+    state.recSegmentMs=state.settings.segment*60*1000; clearInterval(state.recTimer);
+    state.recTimer=setInterval(()=>{ if(!state.recording||state.incidentLock) return; if(performance.now()-state.recStart>state.recSegmentMs) stopRecording(true); },2000);
+  }catch(e){ console.error(e); state.recording=false; showToast('Recording failed'); }
+}
+function startRecordingSegment(){
+  if(!state.recCanvas) return;
+  state.recChunks=[];
+  const candidates=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4']; let mime=''; for(const m of candidates){ if(MediaRecorder.isTypeSupported(m)){ mime=m; break; } }
+  state.mediaRecorder=new MediaRecorder(state.recStream,mime?{mimeType:mime,videoBitsPerSecond:4500000}:{videoBitsPerSecond:4500000});
+  state.mediaRecorder.ondataavailable=e=>{ if(e.data&&e.data.size>0) state.recChunks.push(e.data); };
+  state.mediaRecorder.onstop=()=>{
+    const blob=new Blob(state.recChunks,{type:mime||'video/webm'}), url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); const ext=mime.includes('mp4')?'mp4':'webm'; a.href=url; a.download=`fogvision_${Date.now()}.${ext}`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),5000);
+    showToast(t('recSaved')); state.incidentLock=false;
+    if(state.recording){ state.recStart=performance.now(); startRecordingSegment(); }
+  };
+  state.mediaRecorder.start(500);
+}
+function stopRecording(keep){
+  if(!state.recording) return;
+  state.recording=false; recordBtn.classList.remove('rec-on'); clearInterval(state.recTimer);
+  try{ state.mediaRecorder?.stop(); }catch(e){}
+  if(!keep){ try{ state.recStream?.getTracks().forEach(t=>t.stop()); }catch(e){} state.recStream=null; }
+}
+function captureSnapshot(){
+  if(!state.running) return;
+  const tmp=document.createElement('canvas'); tmp.width=glcanvas.width; tmp.height=glcanvas.height;
+  const c=tmp.getContext('2d'); c.drawImage(glcanvas,0,0); c.drawImage(hudcanvas,0,0);
+  const a=document.createElement('a'); a.href=tmp.toDataURL('image/jpeg',0.92); a.download=`fogvision_${Date.now()}.jpg`; a.click(); showToast(t('snap'));
+}
+
+/* ================= MAIN LOOP ================= */
+let lastFrame=0,lastMetricsT=0,lastT=0,lastQualityCheck=0,rafStarted=false;
+function ensureLoop(){ if(rafStarted) return; rafStarted=true; requestAnimationFrame(loop); }
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!state.running||!video.videoWidth) return;
+  const minFps=state.saverActive?60:32; if(now-lastFrame<minFps) return;
+  const dt=lastT?Math.min(0.1,Math.max(0.016,(now-lastT)/1000)):0.033; lastT=now; lastFrame=now;
+  if(now-lastMetricsT>110){ lastMetricsT=now; updateMetrics(); }
+  smoothParams(dt);
+  const t0=performance.now(); renderGL(); drawHUD(now/1000); if(state.recording) compositeRecording(); const proc=performance.now()-t0;
+  state.procAvg=state.procAvg?lerp(state.procAvg,proc,0.08):proc;
+  state.frameCount++; if(now-state.fpsTimer>=1000){ state.fps=state.frameCount; state.frameCount=0; state.fpsTimer=now; }
+  if(now-lastQualityCheck>2500){ lastQualityCheck=now; if(state.procAvg>19 && state.quality>0.55){ state.quality=Math.max(0.5,state.quality-0.1); resizeCanvases(); } else if(state.procAvg<9 && state.quality<1.0){ state.quality=Math.min(1.0,state.quality+0.06); resizeCanvases(); } }
+}
+
+/* ================= EVENTS ================= */
+function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),2200); }
+document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.addEventListener('click',()=>setMode(btn.dataset.mode)); });
+startBtn.addEventListener('click',async()=>{ startBtn.disabled=true; startBtn.textContent='Starting...'; initAudio(); await startCamera(); startBtn.disabled=false; startBtn.textContent='Start Camera'; });
+flipBtn.addEventListener('click',flipCamera); torchBtn.addEventListener('click',toggleTorch); captureBtn.addEventListener('click',captureSnapshot); fsBtn.addEventListener('click',toggleFullscreen); voiceBtn.addEventListener('click',initVoiceCommands);
+recordBtn.addEventListener('click',()=>{ if(state.recording) stopRecording(false); else startRecording(); });
+function setCompare(on){ state.compareOn=on; compareBtn.classList.toggle('on',on); }
+compareBtn.style.touchAction='none'; compareBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); setCompare(true); });
+['pointerup','pointercancel','pointerleave'].forEach(ev=>compareBtn.addEventListener(ev,()=>setCompare(false))); compareBtn.addEventListener('contextmenu',e=>e.preventDefault());
+reflectBtn.addEventListener('click',()=>{ state.reflecting=!state.reflecting; app.classList.toggle('hud-reflect',state.reflecting); reflectBtn.classList.toggle('on',state.reflecting); showToast(state.reflecting?t('reflectOn'):'Normal view'); });
+gearBtn.addEventListener('click',()=>sheet.classList.toggle('open')); closeSheet.addEventListener('click',()=>sheet.classList.remove('open'));
+
+function syncSettingsUI(){
+  setLaneHud.checked=state.settings.laneHud; setObjects.checked=state.settings.objectAlerts; setCollision.checked=state.settings.collisionWarn; setLaneWarn.checked=state.settings.laneWarn;
+  setFogMeter.checked=state.settings.fogMeter; setSound.checked=state.settings.soundAlert; setGps.checked=state.settings.gpsSpeed; setTemporal.checked=state.settings.temporal;
+  setHeat.checked=state.settings.heatmap; setRoadWarn.checked=state.settings.roadWarn; setGrid.checked=state.settings.alignGrid; setFps.checked=state.settings.showFps;
+  setMirror.checked=state.settings.mirror; setSaver.checked=state.settings.batterySaver; setCbSafe.checked=state.settings.cbSafe;
+  setLang.value=state.settings.language; setSegment.value=String(state.settings.segment);
+  setStrength.value=String(state.strengthOverride);
+  setVisTarget.value=String(Math.round(state.fogControl.visTarget*100));
+  setSkyProtect.value=String(Math.round(state.fogControl.skyProtect*100));
+  setRoadSharp.value=String(Math.round(state.fogControl.roadSharp*100));
+  setHalo.value=String(Math.round(state.fogControl.halo*100));
+  setTint.value=String(Math.round(state.fogControl.tint*100));
+}
+[['setLaneHud','laneHud'],['setObjects','objectAlerts'],['setCollision','collisionWarn'],['setLaneWarn','laneWarn'],['setFogMeter','fogMeter'],['setSound','soundAlert'],['setTemporal','temporal'],['setHeat','heatmap'],['setRoadWarn','roadWarn'],['setGrid','alignGrid'],['setFps','showFps'],['setMirror','mirror'],['setSaver','batterySaver'],['setCbSafe','cbSafe']].forEach(([id,key])=>{
+  $(id).addEventListener('change',()=>{ state.settings[key]=$(id).checked; saveSettings(); if(key==='batterySaver') evaluateSaver(); });
+});
+setGps.addEventListener('change',()=>{ state.settings.gpsSpeed=setGps.checked; toggleGps(setGps.checked); saveSettings(); });
+setLang.addEventListener('change',()=>{ state.settings.language=setLang.value; saveSettings(); });
+setSegment.addEventListener('change',()=>{ state.settings.segment=parseInt(setSegment.value,10); state.recSegmentMs=state.settings.segment*60*1000; saveSettings(); });
+setStrength.addEventListener('input',()=>{ state.strengthOverride=parseInt(setStrength.value,10); });
+setVisTarget.addEventListener('input',()=>{ state.fogControl.visTarget=parseInt(setVisTarget.value,10)/100; updateTargets(); });
+setSkyProtect.addEventListener('input',()=>{ state.fogControl.skyProtect=parseInt(setSkyProtect.value,10)/100; updateTargets(); });
+setRoadSharp.addEventListener('input',()=>{ state.fogControl.roadSharp=parseInt(setRoadSharp.value,10)/100; updateTargets(); });
+setHalo.addEventListener('input',()=>{ state.fogControl.halo=parseInt(setHalo.value,10)/100; updateTargets(); });
+setTint.addEventListener('input',()=>{ state.fogControl.tint=parseInt(setTint.value,10)/100; updateTargets(); });
+
+installRow.addEventListener('click',async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); try{ await deferredPrompt.userChoice; }catch(e){} deferredPrompt=null; } else showToast('Browser menu se "Add to Home Screen" karein'); });
+
+/* Gestures */
+app.addEventListener('pointerdown',e=>{ if(e.target.closest('button,label,select,input,.sheet,.top-bar,.bottom-bar')) return; state.touchStartY=e.clientY; state.touchStartX=e.clientX; state.touchMoved=false; },{passive:true});
+app.addEventListener('pointermove',e=>{ if(!state.touchStartY) return; const dy=e.clientY-state.touchStartY, dx=e.clientX-state.touchStartX; if(Math.abs(dy)>18 && Math.abs(dy)>Math.abs(dx)){ state.touchMoved=true; const delta=dy>0?-1:1; state.strengthOverride=clamp((state.strengthOverride||100)+delta*8,0,160); setStrength.value=String(state.strengthOverride); } },{passive:true});
+app.addEventListener('pointerup',()=>{ if(!state.touchStartY) return; const now=performance.now(); if(!state.touchMoved){ if(now-state.lastTap<320){ const modes=['auto','fog','lane','night','thermal','road','cartoon','off']; const idx=modes.indexOf(state.mode); setMode(modes[(idx+1)%modes.length]); showToast('Mode: '+state.mode.toUpperCase()); state.lastTap=0; } else state.lastTap=now; } state.touchStartY=0; },{passive:true});
+
+window.addEventListener('pagehide',()=>stopCamera());
+
+/* Boot */
+if(!window.isSecureContext) overlayMsg.textContent='Camera ke liye HTTPS zaroori hai. Netlify / GitHub Pages / Vercel par host karein.';
+syncSettingsUI();
+if(!initGL()){ overlayMsg.textContent='WebGL support nahi hai.'; startBtn.disabled=true; }
+resizeCanvases(); ensureLoop();
 })();
 </script>
 </body>

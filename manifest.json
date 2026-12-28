@@ -1,0 +1,82 @@
+{
+  "name": "Fog Vision — Road Vehicle Tracker & Fog Control",
+  "short_name": "FogVision",
+  "description": "Real-time fog dehazing, road-only vehicle tracking (car/bike/truck), lane detection, day/night road clarity, dashcam loop and voice alerts for any car.",
+  "id": "/fog-vision/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#ff9800",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["navigation", "utilities", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Auto Mode",
+      "short_name": "Auto",
+      "description": "Start camera in Auto fog mode",
+      "url": "./index.html?mode=auto",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dense Fog",
+      "short_name": "Fog",
+      "description": "Start camera in Dense fog mode",
+      "url": "./index.html?mode=fog",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Night Boost",
+      "short_name": "Night",
+      "description": "Start camera in Night boost mode",
+      "url": "./index.html?mode=night",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Road Clear",
+      "short_name": "Road",
+      "description": "Start camera in Road clear mode",
+      "url": "./index.html?mode=road",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Fog Vision camera view with fog meter and vehicle tracker"
+    }
+  ]
+}
