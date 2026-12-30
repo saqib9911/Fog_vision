@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Fog Vision" />
-<title>Fog Vision v5 — Road Vehicle Tracker PWA</title>
+<title>Fog Vision v7 — Pro Camera Fog PWA</title>
 <style>
 :root{--accent:#ff9800;--yellow:#ffe600;--red:#ff3b30}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -28,10 +28,14 @@ video{display:none}
 .tab-btn.active{background:var(--accent);color:#101418;border-color:transparent}
 .tab-btn.active-yellow{background:var(--yellow);color:#101418;border-color:transparent}
 .tab-btn.active-white{background:#fff;color:#101418;border-color:transparent}
+.tab-btn.active-red{background:var(--red);color:#fff;border-color:transparent}
 .top-right{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:22;display:flex;gap:7px}
 .mini-btn{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(22,28,38,.82);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
 .mini-btn:active{transform:scale(.94)}
 .mini-btn.on{background:var(--yellow);color:#111;border-color:transparent}
+.zoom-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:22;display:flex;gap:6px;background:rgba(10,14,20,.66);padding:6px;border-radius:999px;border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.zoom-btn{padding:6px 11px;border-radius:999px;border:none;background:transparent;color:#e8edf5;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.zoom-btn.active{background:var(--accent);color:#101418}
 .bottom-bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:20;display:flex;align-items:center;justify-content:space-evenly;padding:0 8px;pointer-events:none}
 .bottom-bar button{pointer-events:auto}
 .circle-btn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(15,20,28,.74);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;transition:transform .1s,background .15s,color .15s}
@@ -75,6 +79,7 @@ video{display:none}
   <div class="top-bar">
     <div class="tabs">
       <button class="tab-btn active" data-mode="auto">Auto</button>
+      <button class="tab-btn" data-mode="extreme">Extreme fog</button>
       <button class="tab-btn" data-mode="fog">Dense fog</button>
       <button class="tab-btn" data-mode="lane">Lane assist</button>
       <button class="tab-btn" data-mode="night">Night boost</button>
@@ -92,6 +97,14 @@ video{display:none}
     <button class="mini-btn" id="gearBtn" title="Settings">⚙</button>
   </div>
 
+  <div class="zoom-bar" id="zoomBar">
+    <button class="zoom-btn active" data-zoom="1">1x</button>
+    <button class="zoom-btn" data-zoom="3">3x</button>
+    <button class="zoom-btn" data-zoom="5">5x</button>
+    <button class="zoom-btn" data-zoom="8">8x</button>
+    <button class="zoom-btn" data-zoom="10">10x</button>
+  </div>
+
   <div class="bottom-bar">
     <button class="circle-btn" id="flipBtn">⇄</button>
     <button class="circle-btn" id="torchBtn">🔆</button>
@@ -101,18 +114,43 @@ video{display:none}
   </div>
 
   <div class="sheet" id="sheet">
-    <div class="sheet-head"><span>FOG VISION v5 — ROAD TRACKER</span><button id="closeSheet">✕</button></div>
+    <div class="sheet-head"><span>FOG VISION v7 — PRO CAMERA</span><button id="closeSheet">✕</button></div>
 
-    <label class="row"><span>Lane guides + road mask<small>Sirf road par vehicles track honge</small></span><input type="checkbox" id="setLaneHud" checked /></label>
+    <div class="row" style="border-top:1px solid rgba(255,152,0,.25);margin-top:0;padding-top:12px;color:#ffb74d;font-weight:700;font-size:12px;cursor:default;"><span>PRO CAMERA CONTROLS</span></div>
+    <label class="row"><span>Brightness</span><input type="range" id="setBright" min="40" max="180" value="100" /></label>
+    <label class="row"><span>Contrast</span><input type="range" id="setContrast" min="50" max="200" value="100" /></label>
+    <label class="row"><span>Saturation</span><input type="range" id="setSaturation" min="0" max="220" value="100" /></label>
+    <label class="row"><span>Weather / Exposure preset</span>
+      <select id="setWeather">
+        <option value="clear">Clear</option>
+        <option value="cloudy">Cloudy</option>
+        <option value="foggy" selected>Foggy</option>
+        <option value="densefog">Dense fog</option>
+        <option value="night">Night</option>
+      </select>
+    </label>
+    <label class="row"><span>EV Lock (Exposure Value)<small>Camera EV lock (agar supported ho)</small></span><input type="checkbox" id="setEvLock" /></label>
+    <label class="row"><span>EV Compensation</span><input type="range" id="setEv" min="-200" max="200" value="0" /></label>
+    <label class="row"><span>AE Lock (Auto Exposure)</span><input type="checkbox" id="setAeLock" /></label>
+    <label class="row"><span>Tap to Focus / Manual Focus</span><input type="checkbox" id="setManualFocus" /></label>
+    <label class="row"><span>Focus distance (manual)<small>0 = far, 100 = near (jahan support ho)</small></span><input type="range" id="setFocus" min="0" max="100" value="50" /></label>
+    <label class="row"><span>108MP High-Res Snapshot<small>Max sensor stream use karega (browser limit ke andar)</small></span><input type="checkbox" id="setHiRes" /></label>
+    <label class="row"><span>Zoom smoothness<small>0 = sharp, 100 = smooth</small></span><input type="range" id="setZoomSmooth" min="0" max="100" value="70" /></label>
+
+    <div class="row" style="border-top:1px solid rgba(255,152,0,.25);margin-top:6px;padding-top:12px;color:#ffb74d;font-weight:700;font-size:12px;cursor:default;"><span>SAFETY & FOG FEATURES</span></div>
+    <label class="row"><span>Lane guides + road mask</span><input type="checkbox" id="setLaneHud" checked /></label>
     <label class="row"><span>Vehicle tracking (car/bike/truck)</span><input type="checkbox" id="setObjects" checked /></label>
     <label class="row"><span>Collision warning (same lane)</span><input type="checkbox" id="setCollision" checked /></label>
     <label class="row"><span>Lane departure warning</span><input type="checkbox" id="setLaneWarn" checked /></label>
-    <label class="row"><span>Fog meter & visibility</span><input type="checkbox" id="setFogMeter" checked /></label>
+    <label class="row"><span>Fog meter & visibility + confidence</span><input type="checkbox" id="setFogMeter" checked /></label>
     <label class="row"><span>Voice alerts + hands-free</span><input type="checkbox" id="setSound" checked /></label>
     <label class="row"><span>GPS speed & fog log</span><input type="checkbox" id="setGps" /></label>
     <label class="row"><span>Temporal stabilization</span><input type="checkbox" id="setTemporal" checked /></label>
-    <label class="row"><span>Fog density heatmap</span><input type="checkbox" id="setHeat" /></label>
+    <label class="row"><span>Fog density heatmap (auto in extreme)</span><input type="checkbox" id="setHeat" /></label>
     <label class="row"><span>Road edge / pothole warning</span><input type="checkbox" id="setRoadWarn" checked /></label>
+    <label class="row"><span>Auto torch suggestion</span><input type="checkbox" id="setTorchHint" checked /></label>
+    <label class="row"><span>Emergency pull-over assist</span><input type="checkbox" id="setEmergency" checked /></label>
+    <label class="row"><span>Auto evidence snapshot on extreme</span><input type="checkbox" id="setEvidence" checked /></label>
     <label class="row"><span>Alignment grid</span><input type="checkbox" id="setGrid" /></label>
     <label class="row"><span>Show FPS / quality</span><input type="checkbox" id="setFps" /></label>
     <label class="row"><span>Mirror video</span><input type="checkbox" id="setMirror" /></label>
@@ -126,17 +164,17 @@ video{display:none}
     </label>
 
     <div class="row" style="border-top:1px solid rgba(255,152,0,.25);margin-top:6px;padding-top:12px;color:#ffb74d;font-weight:700;font-size:12px;cursor:default;"><span>FOG CONTROL ENGINE</span></div>
-    <label class="row"><span>Dehaze strength (manual)</span><input type="range" id="setStrength" min="0" max="160" value="0" /></label>
+    <label class="row"><span>Dehaze strength (manual)</span><input type="range" id="setStrength" min="0" max="170" value="0" /></label>
     <label class="row"><span>Visibility target</span><input type="range" id="setVisTarget" min="30" max="100" value="70" /></label>
     <label class="row"><span>Sky protection</span><input type="range" id="setSkyProtect" min="0" max="100" value="100" /></label>
     <label class="row"><span>Road sharpen</span><input type="range" id="setRoadSharp" min="0" max="100" value="55" /></label>
-    <label class="row"><span>Fog halo suppress</span><input type="range" id="setHalo" min="0" max="100" value="45" /></label>
+    <label class="row"><span>Fog halo / glare suppress</span><input type="range" id="setHalo" min="0" max="100" value="45" /></label>
     <label class="row"><span>Tint / color balance</span><input type="range" id="setTint" min="-50" max="50" value="0" /></label>
 
     <div class="row install-row" id="installRow"><span>⬇ Install Fog Vision App</span></div>
     <div class="row" style="border:none;cursor:default;">
       <span style="color:#7f8b9e;font-size:11.4px;line-height:1.6;">
-        Tip: road mask ke andar hi vehicles track hote hain. Lens saaf rakhein. Swipe up/down = dehaze strength, double-tap = mode cycle.
+        Extreme fog mein app warning + visibility + best-effort clearing deta hai. Speed kam rakhein, headlights + hazards use karein. App decision-maker nahi, driver assistant hai.
       </span>
     </div>
   </div>
@@ -144,15 +182,15 @@ video{display:none}
   <div class="toast" id="toast"></div>
 
   <div class="overlay" id="overlay">
-    <h1>FOG VISION v5</h1>
-    <p id="overlayMsg">Road-only vehicle tracker: sirf car, bike, truck, bus track honge — trees, boards, poles ignore.</p>
+    <h1>FOG VISION v7</h1>
+    <p id="overlayMsg">Pro camera + extreme fog safety: zoom 1–10x, brightness/contrast/saturation, weather presets, EV/AE lock, 108MP hi-res snapshot, road-only tracker.</p>
     <div class="bullets">
-      • Road trapezoid mask (perspective ROI)<br>
-      • Car / Bike / Truck / Bus classification<br>
-      • Stable IDs + closing-speed collision alert<br>
-      • Fog control engine + day/night road clarity<br>
-      • Lane lines + road surface detection<br>
-      • Dashcam loop + voice + windshield HUD
+      • 1x / 3x / 5x / 8x / 10x zoom + pinch<br>
+      • Brightness, contrast, saturation sliders<br>
+      • Cloudy / Foggy exposure presets<br>
+      • EV lock + AE lock + tap-to-focus<br>
+      • 108MP hi-res snapshot (max stream)<br>
+      • Extreme fog safety + evidence + tracker
     </div>
     <button class="start-btn" id="startBtn">Start Camera</button>
   </div>
@@ -162,29 +200,31 @@ video{display:none}
 (() => {
 'use strict';
 
-/* ================= HELPERS ================= */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smoothstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 
-/* ================= DOM ================= */
 const app=$('app'), video=$('video'), glcanvas=$('glcanvas'), hudcanvas=$('hudcanvas');
 const hctx=hudcanvas.getContext('2d');
 const overlay=$('overlay'), overlayMsg=$('overlayMsg'), startBtn=$('startBtn');
 const sheet=$('sheet'), toast=$('toast');
 const flipBtn=$('flipBtn'), torchBtn=$('torchBtn'), captureBtn=$('captureBtn'), compareBtn=$('compareBtn'), recordBtn=$('recordBtn');
 const fsBtn=$('fsBtn'), gearBtn=$('gearBtn'), closeSheet=$('closeSheet'), reflectBtn=$('reflectBtn'), voiceBtn=$('voiceBtn');
-const installRow=$('installRow');
+const installRow=$('installRow'), zoomBar=$('zoomBar');
+
+const setBright=$('setBright'), setContrast=$('setContrast'), setSaturation=$('setSaturation');
+const setWeather=$('setWeather'), setEvLock=$('setEvLock'), setEv=$('setEv'), setAeLock=$('setAeLock');
+const setManualFocus=$('setManualFocus'), setFocus=$('setFocus'), setHiRes=$('setHiRes'), setZoomSmooth=$('setZoomSmooth');
 const setLaneHud=$('setLaneHud'), setObjects=$('setObjects'), setCollision=$('setCollision');
 const setLaneWarn=$('setLaneWarn'), setFogMeter=$('setFogMeter'), setSound=$('setSound');
 const setGps=$('setGps'), setTemporal=$('setTemporal'), setHeat=$('setHeat'), setRoadWarn=$('setRoadWarn');
+const setTorchHint=$('setTorchHint'), setEmergency=$('setEmergency'), setEvidence=$('setEvidence');
 const setGrid=$('setGrid'), setFps=$('setFps'), setMirror=$('setMirror');
 const setSaver=$('setSaver'), setCbSafe=$('setCbSafe'), setLang=$('setLang'), setSegment=$('setSegment');
 const setStrength=$('setStrength'), setVisTarget=$('setVisTarget'), setSkyProtect=$('setSkyProtect');
 const setRoadSharp=$('setRoadSharp'), setHalo=$('setHalo'), setTint=$('setTint');
 
-/* ================= STATE ================= */
 const state={
   running:false, facingMode:'environment', mode:'auto', torch:false, torchAvailable:false,
   compareOn:false, reflecting:false, recording:false,
@@ -194,21 +234,35 @@ const state={
   gpsOn:false, gpsSpeed:0, gpsWatchId:null, gpsLastPos:null, gpsFix:false,
   gpsHeading:0, gpsLat:0, gpsLon:0, fogLog:[],
   wakeLock:null, audioCtx:null, lastBeep:0, lastVoice:0, lastLaneWarn:0, lastRoadWarn:0, lastCollision:0, lastTrackT:0,
+  lastExtremeVoice:0, lastEvidence:0, extremeActive:false,
   metricsInit:false, paramsInitialized:false,
   hudTop:80, hudBottomY:400,
   accelBase:0, accelLast:0, impactCount:0,
   charging:false, batteryLevel:1, saverActive:false,
   tracks:[], nextTrackId:1, objects:[],
-  lane:{ left:0.30, right:0.70, offset:0, valid:false },
+  lane:{ left:0.30, right:0.70, offset:0, valid:false, confidence:0 },
   laneWarnActive:false, potholeRisk:0,
-  visibility:200, roadClear:0, edgeDen:0.05,
+  visibility:200, roadClear:0, edgeDen:0.05, confidence:'HIGH', confidenceScore:1,
   speechRec:null, speechRecActive:false,
   lastTap:0, touchStartY:0, touchStartX:0, touchMoved:false,
   strengthOverride:0,
+  zoom:1, zoomTarget:1, zoomSmoothK:0.7, zoomMaxDigital:10, zoomCap:1, zoomSupport:false,
+  zoomPinchStartDist:0, zoomPinchStartZoom:1,
+  track:null,
+  ev:0, evLock:false, aeLock:false,
+  manualFocus:false, focusDist:50,
+  brightness:1, contrast:1, saturation:1,
+  weather:'foggy',
+  hiRes:false,
+  focusTap:null,
   fogControl:{ visTarget:0.70, skyProtect:1.0, roadSharp:0.55, halo:0.45, tint:0 },
   settings:{
+    brightness:100, contrast:100, saturation:100, weather:'foggy',
+    evLock:false, ev:0, aeLock:false, manualFocus:false, focusDist:50,
+    hiRes:false, zoomSmooth:70,
     laneHud:true, objectAlerts:true, collisionWarn:true, laneWarn:true,
     fogMeter:true, soundAlert:true, gpsSpeed:false, temporal:true, heatmap:false, roadWarn:true,
+    torchHint:true, emergencyAssist:true, evidenceSnapshot:true,
     alignGrid:false, showFps:false, mirror:false, batterySaver:false, cbSafe:false,
     language:'en', segment:3
   },
@@ -218,18 +272,17 @@ const state={
 };
 
 let deferredPrompt=null;
-try{ const saved=JSON.parse(localStorage.getItem('fogvision_settings_v5')||'null'); if(saved) Object.assign(state.settings,saved); }catch(e){}
-function saveSettings(){ try{ localStorage.setItem('fogvision_settings_v5',JSON.stringify(state.settings)); }catch(e){} }
+try{ const saved=JSON.parse(localStorage.getItem('fogvision_settings_v7')||'null'); if(saved) Object.assign(state.settings,saved); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem('fogvision_settings_v7',JSON.stringify(state.settings)); }catch(e){} }
 
-/* ================= I18N ================= */
 const I18N={
-  en:{slow:'LOW VISIBILITY • SLOW DOWN',stop:'EXTREME FOG • STOP IF SAFE',collision:'VEHICLE CLOSING IN',lane:'LANE DEPARTURE',pothole:'ROAD EDGE / POTHOLE',started:'Fog Vision active',recStart:'Recording started',recSaved:'Recording saved',snap:'Snapshot saved',torchNo:'Torch not available',voiceOn:'Voice assistant on',voiceOff:'Voice assistant off',reflectOn:'Windshield HUD mode'},
-  ur:{slow:'کم نظر • رفتار کم کریں',stop:'انتہائی دھند • رکیں',collision:'گاڑی قریب آ رہی ہے',lane:'لین سے ہٹ رہے',pothole:'سڑک کنارہ / گڑھا',started:'فوگ وژن فعال',recStart:'ریکارڈنگ شروع',recSaved:'ریکارڈنگ محفوظ',snap:'تصویر محفوظ',torchNo:'ٹارچ نہیں',voiceOn:'وائس آن',voiceOff:'وائس آف',reflectOn:'ونڈ اسکرین موڈ'},
-  hi:{slow:'कम दृश्यता • धीमे चलें',stop:'अत्यधिक कोहरा • रुकें',collision:'गाड़ी करीब आ रही',lane:'लेन से हट रहे',pothole:'सड़क किनारा / गड्ढा',started:'फॉग विजन सक्रिय',recStart:'रिकॉर्डिंग शुरू',recSaved:'रिकॉर्डिंग सेव',snap:'स्नैपशॉट सेव',torchNo:'टॉर्च नहीं',voiceOn:'वॉइस ऑन',voiceOff:'वॉइस ऑफ',reflectOn:'विंडशील्ड मोड'}
+  en:{slow:'LOW VISIBILITY • SLOW DOWN',stop:'EXTREME FOG • PULL OVER SAFELY',collision:'VEHICLE CLOSING IN',lane:'LANE DEPARTURE',pothole:'ROAD EDGE / POTHOLE',started:'Fog Vision active',recStart:'Recording started',recSaved:'Recording saved',snap:'Snapshot saved',torchNo:'Torch not available',voiceOn:'Voice assistant on',voiceOff:'Voice assistant off',reflectOn:'Windshield HUD mode',torchHint:'TORCH ON?',lowConf:'LOW CONFIDENCE — slow down',evidence:'Fog evidence saved',zoomMax:'Max zoom reached',evLock:'EV Lock applied',evLockNo:'EV lock not supported',aeLock:'AE Lock applied',aeLockNo:'AE lock not supported'},
+  ur:{slow:'کم نظر • رفتار کم کریں',stop:'انتہائی دھند • محفوظ رکیں',collision:'گاڑی قریب',lane:'لین سے ہٹ رہے',pothole:'سڑک کنارہ / گڑھا',started:'فوگ وژن فعال',recStart:'ریکارڈنگ شروع',recSaved:'ریکارڈنگ محفوظ',snap:'تصویر محفوظ',torchNo:'ٹارچ نہیں',voiceOn:'وائس آن',voiceOff:'وائس آف',reflectOn:'ونڈ اسکرین موڈ',torchHint:'ٹارچ آن؟',lowConf:'اعتماد کم — رفتار کم کریں',evidence:'دھند ثبوت محفوظ',zoomMax:'زیادہ سے زیادہ زوم',evLock:'EV لاک',evLockNo:'EV لاک نہیں',aeLock:'AE لاک',aeLockNo:'AE لاک نہیں'},
+  hi:{slow:'कम दृश्यता • धीमे चलें',stop:'अत्यधिक कोहरा • सुरक्षित रुकें',collision:'गाड़ी करीब',lane:'लेन से हट रहे',pothole:'सड़क किनारा / गड्ढा',started:'फॉग विजन सक्रिय',recStart:'रिकॉर्डिंग शुरू',recSaved:'रिकॉर्डिंग सेव',snap:'स्नैपशॉट सेव',torchNo:'टॉर्च नहीं',voiceOn:'वॉइस ऑन',voiceOff:'वॉइस ऑफ',reflectOn:'विंडशील्ड मोड',torchHint:'टॉर्च ऑन?',lowConf:'भरोसा कम — धीमे चलें',evidence:'कोहरा सबूत सेव',zoomMax:'अधिकतम ज़ूम',evLock:'EV लॉक',evLockNo:'EV लॉक नहीं',aeLock:'AE लॉक',aeLockNo:'AE लॉक नहीं'}
 };
 const t=k=>(I18N[state.settings.language]&&I18N[state.settings.language][k])||I18N.en[k]||k;
 
-/* ================= PWA ================= */
+/* PWA */
 (function setupPWA(){
   function makeIcon(size){
     const c=document.createElement('canvas'); c.width=size; c.height=size;
@@ -240,7 +293,7 @@ const t=k=>(I18N[state.settings.language]&&I18N[state.settings.language][k])||I1
     ctx.fillStyle='#fff'; ctx.font=`900 ${Math.floor(size*.27)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('FV',size/2,size/2+size*.012);
     return c.toDataURL('image/png');
   }
-  const manifest={name:'Fog Vision v5 — Road Vehicle Tracker',short_name:'FogVision',description:'Road-only car/bike/truck tracker + fog control engine.',start_url:'.',scope:'.',display:'standalone',orientation:'any',background_color:'#000',theme_color:'#ff9800',icons:[{src:makeIcon(192),sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:makeIcon(512),sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const manifest={name:'Fog Vision v7 — Pro Camera Extreme Fog Safety',short_name:'FogVision',description:'Pro camera with 10x zoom, brightness/contrast/saturation, EV/AE lock, extreme fog dehazing, vehicle tracker, dashcam.',start_url:'.',scope:'.',display:'standalone',orientation:'any',background_color:'#000',theme_color:'#ff9800',icons:[{src:makeIcon(192),sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:makeIcon(512),sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
   const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
   const link=document.createElement('link'); link.rel='manifest'; link.href=URL.createObjectURL(blob); document.head.appendChild(link);
   const apple=document.createElement('link'); apple.rel='apple-touch-icon'; apple.href=makeIcon(192); document.head.appendChild(apple);
@@ -250,27 +303,30 @@ const t=k=>(I18N[state.settings.language]&&I18N[state.settings.language][k])||I1
   }
 })();
 
-/* ================= WEBGL ================= */
+/* WEBGL */
 let gl=null, program=null, texture=null, uni={}, videoW=1280, videoH=720;
-
 const VERTEX_SHADER=`attribute vec2 a_pos; varying vec2 v_uv;
 void main(){ v_uv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
-
 const FRAGMENT_SHADER=`
 precision highp float;
 varying vec2 v_uv;
 uniform sampler2D u_tex, u_prev;
-uniform vec2 u_scale, u_step;
+uniform vec2 u_scale, u_step, u_zoomUV;
 uniform float u_mirror, u_compare;
 uniform float u_dehaze, u_night, u_lane, u_cartoon, u_thermal;
 uniform vec3 u_A;
 uniform float u_t0, u_exposure, u_contrast, u_saturation, u_detail, u_glare, u_skyProtect;
 uniform float u_temporal, u_reflect, u_roadSharp, u_halo, u_tint, u_heatOn;
+uniform float u_zoom;
 
 float luma(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
 vec3 sampleRGB(vec2 uv){ return texture2D(u_tex, clamp(uv, vec2(0.0005), vec2(0.9995))).rgb; }
-vec2 mapUV(vec2 base){ vec2 uv=(base-0.5)*u_scale+0.5; if(u_mirror>0.5) uv.x=1.0-uv.x; return uv; }
-
+vec2 mapUV(vec2 base){
+  vec2 uv=(base-0.5)*u_scale+0.5;
+  if(u_zoom>1.001){ uv=(uv-0.5)/u_zoom+0.5; }
+  if(u_mirror>0.5) uv.x=1.0-uv.x;
+  return uv;
+}
 float darkChannel(vec2 uv){
   float dc=1.0; vec3 c;
   c=sampleRGB(uv); dc=min(dc,min(c.r,min(c.g,c.b)));
@@ -371,12 +427,11 @@ function initGL(){
   const prevTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,prevTex);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  ['u_tex','u_prev','u_scale','u_step','u_mirror','u_compare','u_dehaze','u_night','u_lane','u_cartoon','u_thermal','u_A','u_t0','u_exposure','u_contrast','u_saturation','u_detail','u_glare','u_skyProtect','u_temporal','u_reflect','u_roadSharp','u_halo','u_tint','u_heatOn'].forEach(n=>{ uni[n]=gl.getUniformLocation(program,n); });
+  ['u_tex','u_prev','u_scale','u_step','u_zoomUV','u_mirror','u_compare','u_dehaze','u_night','u_lane','u_cartoon','u_thermal','u_A','u_t0','u_exposure','u_contrast','u_saturation','u_detail','u_glare','u_skyProtect','u_temporal','u_reflect','u_roadSharp','u_halo','u_tint','u_heatOn','u_zoom'].forEach(n=>{ uni[n]=gl.getUniformLocation(program,n); });
   gl.activeTexture(gl.TEXTURE0);
   return true;
 }
 
-/* ================= RESIZE ================= */
 function resizeCanvases(){
   const cssW=window.innerWidth, cssH=window.innerHeight;
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -395,16 +450,16 @@ function resizeCanvases(){
 window.addEventListener('resize',resizeCanvases);
 window.addEventListener('orientationchange',()=>setTimeout(resizeCanvases,300));
 
-/* ================= CAMERA ================= */
 function stopCamera(){
   if(state.recording) stopRecording(false);
   if(video.srcObject){ try{ video.srcObject.getTracks().forEach(t=>t.stop()); }catch(e){} video.srcObject=null; }
-  state.running=false; state.torch=false; torchBtn.classList.remove('on');
+  state.running=false; state.torch=false; torchBtn.classList.remove('on'); state.track=null;
 }
 async function startCamera(){
   stopCamera();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ overlayMsg.textContent='Camera ke liye HTTPS zaroori hai.'; showToast('HTTPS required'); return; }
   const attempts=[
+    {video:{facingMode:{ideal:state.facingMode},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}},audio:false},
     {video:{facingMode:{ideal:state.facingMode},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false},
     {video:{facingMode:{ideal:state.facingMode},width:{ideal:1280},height:{ideal:720}},audio:false},
     {video:{facingMode:state.facingMode},audio:false},{video:true,audio:false}
@@ -416,25 +471,126 @@ async function startCamera(){
   try{ await video.play(); }catch(e){}
   await new Promise(res=>{ if(video.videoWidth) return res(); video.onloadedmetadata=()=>res(); setTimeout(res,1500); });
   videoW=video.videoWidth||1280; videoH=video.videoHeight||720;
-  const track=stream.getVideoTracks()[0]; state.torchAvailable=false;
+  const track=stream.getVideoTracks()[0]; state.track=track; state.torchAvailable=false;
   try{ const caps=track.getCapabilities?track.getCapabilities():{}; state.torchAvailable=!!caps.torch; }catch(e){}
   torchBtn.style.opacity=state.torchAvailable?'1':'0.4';
+  initZoomCapabilities();
+  applyCameraConstraints();
   state.metricsInit=false; state.paramsInitialized=false; state.running=true;
   overlay.classList.add('hidden');
   resizeCanvases(); acquireWakeLock(); initAudio(); initAccelerometer(); initBattery();
   if(state.settings.gpsSpeed && !state.gpsOn) toggleGps(true);
   showToast(t('started'));
 }
+
+function initZoomCapabilities(){
+  const track=state.track; state.zoomSupport=false; state.zoomCap=1;
+  if(!track || !track.getCapabilities) return;
+  try{
+    const caps=track.getCapabilities();
+    if(caps.zoom){ state.zoomSupport=true; state.zoomCap=caps.zoom.max||1; }
+  }catch(e){}
+}
+
+async function applyCameraConstraints(){
+  const track=state.track; if(!track || !track.applyConstraints) return;
+  const c={};
+  if(state.zoomSupport){ c.zoom = clamp(state.zoom, 1, state.zoomCap); }
+  if(state.evLock || state.ev!==0){ c.exposureCompensation = state.ev/100; }
+  if(state.aeLock && track.getCapabilities){
+    try{ const caps=track.getCapabilities(); if(caps.exposureMode && caps.exposureMode.includes('manual')) c.exposureMode='manual'; }catch(e){}
+  }
+  if(state.manualFocus && track.getCapabilities){
+    try{
+      const caps=track.getCapabilities();
+      if(caps.focusDistance){
+        const min=caps.focusDistance.min||0, max=caps.focusDistance.max||1;
+        c.focusDistance=lerp(min,max,state.focusDist/100);
+        if(caps.focusMode && caps.focusMode.includes('manual')) c.focusMode='manual';
+      }
+    }catch(e){}
+  }
+  try{ await track.applyConstraints(c); }catch(e){}
+}
+
 async function toggleTorch(){
   if(!state.torchAvailable){ showToast(t('torchNo')); return; }
-  const stream=video.srcObject; if(!stream) return;
-  const track=stream.getVideoTracks()[0]; const next=!state.torch;
+  const track=state.track; if(!track) return;
+  const next=!state.torch;
   try{ await track.applyConstraints({advanced:[{torch:next}]}); state.torch=next; torchBtn.classList.toggle('on',next); }catch(e){ showToast('Torch failed'); }
 }
 function flipCamera(){ state.facingMode=state.facingMode==='environment'?'user':'environment'; startCamera(); }
 function toggleFullscreen(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.().catch(()=>{}); }
 
-/* ================= WAKE LOCK, AUDIO, VOICE, ACCEL, BATTERY ================= */
+async function applyEvLock(){
+  const track=state.track; if(!track) return;
+  try{
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.exposureMode && caps.exposureMode.includes('manual')){ await track.applyConstraints({exposureMode: state.evLock?'manual':'continuous'}); showToast(t('evLock')); }
+    else showToast(t('evLockNo'));
+  }catch(e){ showToast(t('evLockNo')); }
+}
+async function applyAeLock(){
+  const track=state.track; if(!track) return;
+  try{
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.exposureMode && caps.exposureMode.includes('manual')){ await track.applyConstraints({exposureMode: state.aeLock?'manual':'continuous'}); showToast(t('aeLock')); }
+    else showToast(t('aeLockNo'));
+  }catch(e){ showToast(t('aeLockNo')); }
+}
+
+function applyWeatherPreset(){
+  const w=state.weather;
+  if(w==='clear'){ state.brightness=1.0; state.contrast=1.0; state.saturation=1.05; }
+  else if(w==='cloudy'){ state.brightness=1.10; state.contrast=1.10; state.saturation=1.15; }
+  else if(w==='foggy'){ state.brightness=1.14; state.contrast=1.24; state.saturation=1.12; }
+  else if(w==='densefog'){ state.brightness=1.20; state.contrast=1.34; state.saturation=1.05; }
+  else if(w==='night'){ state.brightness=1.25; state.contrast=1.18; state.saturation=1.10; }
+}
+
+function updateZoomButtons(){
+  zoomBar.querySelectorAll('.zoom-btn').forEach(b=>{
+    const z=parseFloat(b.dataset.zoom);
+    b.classList.toggle('active', Math.abs(z-state.zoomTarget)<0.05);
+  });
+}
+function setZoomTarget(z){
+  state.zoomTarget=clamp(z,1,state.zoomMaxDigital);
+  updateZoomButtons();
+  if(state.zoomSupport && state.track){ applyCameraConstraints(); }
+}
+zoomBar.querySelectorAll('.zoom-btn').forEach(b=>{
+  b.addEventListener('click',()=>{ setZoomTarget(parseFloat(b.dataset.zoom)); });
+});
+
+/* Pinch zoom */
+app.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){
+    state.zoomPinchStartDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    state.zoomPinchStartZoom=state.zoomTarget;
+  }
+},{passive:true});
+app.addEventListener('touchmove',e=>{
+  if(e.touches.length===2 && state.zoomPinchStartDist>0){
+    const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    const ratio=dist/state.zoomPinchStartDist;
+    setZoomTarget(clamp(state.zoomPinchStartZoom*ratio,1,state.zoomMaxDigital));
+  }
+},{passive:true});
+app.addEventListener('touchend',()=>{ state.zoomPinchStartDist=0; },{passive:true});
+
+/* Tap to focus */
+app.addEventListener('pointerup',e=>{
+  if(e.target.closest('button,label,select,input,.sheet,.top-bar,.bottom-bar,.zoom-bar')) return;
+  if(state.manualFocus && state.track){
+    const x=clamp(e.clientX/window.innerWidth,0,1), y=clamp(e.clientY/window.innerHeight,0,1);
+    state.focusDist=clamp(Math.round((1-y)*100),0,100);
+    applyCameraConstraints();
+    state.focusTap={x,y,t:performance.now()};
+    showToast('Focus '+state.focusDist);
+  }
+},{passive:true});
+
 async function acquireWakeLock(){ try{ if('wakeLock' in navigator) state.wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && state.running){ acquireWakeLock(); resizeCanvases(); } });
 
@@ -447,9 +603,10 @@ function beep(freq=880,dur=0.16,vol=0.08){
   osc.connect(g).connect(ctx.destination); osc.start(t0); osc.stop(t0+dur+0.02);
 }
 function doubleBeep(){ const n=performance.now(); if(n-state.lastBeep<9000) return; state.lastBeep=n; beep(880,0.14,0.08); setTimeout(()=>beep(660,0.14,0.08),220); }
-function speak(text){
+function urgentBeep(){ beep(1100,0.18,0.09); setTimeout(()=>beep(1100,0.18,0.09),260); setTimeout(()=>beep(1100,0.18,0.09),520); }
+function speak(text, force){
   if(!state.settings.soundAlert||!('speechSynthesis' in window)) return;
-  const n=performance.now(); if(n-state.lastVoice<12000) return; state.lastVoice=n;
+  const n=performance.now(); if(!force && n-state.lastVoice<12000) return; state.lastVoice=n;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=state.settings.language==='ur'?'ur-PK':state.settings.language==='hi'?'hi-IN':'en-US'; u.rate=1.02; u.volume=0.95; speechSynthesis.speak(u); }catch(e){}
 }
 function initVoiceCommands(){
@@ -464,13 +621,19 @@ function initVoiceCommands(){
 function setMode(mode){
   state.mode=mode;
   document.querySelectorAll('.tab-btn').forEach(b=>{
-    b.classList.remove('active','active-yellow','active-white');
-    if(b.dataset.mode===mode){ if(mode==='night'||mode==='thermal') b.classList.add('active-yellow'); else if(mode==='off') b.classList.add('active-white'); else b.classList.add('active'); }
+    b.classList.remove('active','active-yellow','active-white','active-red');
+    if(b.dataset.mode===mode){
+      if(mode==='extreme') b.classList.add('active-red');
+      else if(mode==='night'||mode==='thermal') b.classList.add('active-yellow');
+      else if(mode==='off') b.classList.add('active-white');
+      else b.classList.add('active');
+    }
   });
   updateTargets();
 }
 function handleVoiceCommand(raw){
   const txt=raw.trim(); if(!txt) return;
+  if(/\b(extreme|worst)\b/.test(txt)){ setMode('extreme'); showToast('Voice: Extreme fog'); return; }
   if(/\b(fog|dense|dhund|dhuand)\b/.test(txt)){ setMode('fog'); showToast('Voice: Dense fog'); return; }
   if(/\b(auto)\b/.test(txt)){ setMode('auto'); showToast('Voice: Auto'); return; }
   if(/\b(lane|road)\b/.test(txt)){ setMode('lane'); showToast('Voice: Lane'); return; }
@@ -481,6 +644,8 @@ function handleVoiceCommand(raw){
   if(/\b(torch|flash|light)\b/.test(txt)){ toggleTorch(); showToast('Voice: Torch'); return; }
   if(/\b(record|video|dashcam)\b/.test(txt)){ if(state.recording) stopRecording(false); else startRecording(); return; }
   if(/\b(snapshot|photo|picture|capture)\b/.test(txt)){ captureSnapshot(); return; }
+  if(/\b(zoom in|zoom)\b/.test(txt)){ setZoomTarget(state.zoomTarget*1.5); showToast('Zoom '+state.zoomTarget.toFixed(1)+'x'); return; }
+  if(/\b(zoom out)\b/.test(txt)){ setZoomTarget(state.zoomTarget/1.5); showToast('Zoom '+state.zoomTarget.toFixed(1)+'x'); return; }
 }
 
 function initAccelerometer(){
@@ -512,7 +677,6 @@ function evaluateSaver(){
   if(shouldSave!==state.saverActive){ state.saverActive=shouldSave; resizeCanvases(); }
 }
 
-/* ================= GPS ================= */
 function haversine(lat1,lon1,lat2,lon2){
   const R=6371000, r=d=>d*Math.PI/180, dLat=r(lat2-lat1), dLon=r(lon2-lon1);
   const a=Math.sin(dLat/2)**2+Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(dLon/2)**2;
@@ -535,7 +699,7 @@ function toggleGps(enable){
   {enableHighAccuracy:true,maximumAge:1000,timeout:12000});
 }
 
-/* ================= METRICS + LANE + ROAD-ONLY TRACKER ================= */
+/* METRICS + LANE + TRACKER */
 const MW=112, MH=63;
 const mCanvas=document.createElement('canvas'); mCanvas.width=MW; mCanvas.height=MH;
 const mCtx=mCanvas.getContext('2d',{willReadFrequently:true});
@@ -608,33 +772,40 @@ function updateMetrics(){
   state.roadClear=clamp(1.0-roadEdgeDen*8.0,0,1)*(1-fogN*0.6);
   state.potholeRisk=smoothstep(0.16,0.34,roadEdgeDen);
 
+  const confRaw=clamp(1.0 - fogN*1.05, 0, 1) * 0.6 + clamp(contrastL*4.5,0,1)*0.4;
+  state.confidenceScore=confRaw;
+  state.confidence = confRaw>0.55 ? 'HIGH' : (confRaw>0.3 ? 'MEDIUM' : 'LOW');
+
   updateLane();
   updateTracker(skyEnd);
   updateTargets();
   if(!state.paramsInitialized){ state.paramsInitialized=true; Object.assign(state.params,state.targets); }
 
-  if(state.cur.fog>=72){ doubleBeep(); if(state.cur.fog>=85) speak(t('stop')); else speak(t('slow')); }
+  const isExtreme = (state.cur.fog >= 85 || state.visibility < 20);
+  state.extremeActive = isExtreme;
+
+  if(isExtreme){
+    const now=performance.now();
+    if(now-state.lastExtremeVoice > 14000){ state.lastExtremeVoice=now; urgentBeep(); speak(t('stop'), true); }
+    if(state.settings.evidenceSnapshot && now-state.lastEvidence>60000){ state.lastEvidence=now; try{ captureSnapshot(true); }catch(e){} }
+  } else {
+    if(state.cur.fog>=72){ doubleBeep(); if(state.cur.fog>=85) speak(t('stop')); else speak(t('slow')); }
+  }
+
   if(state.settings.gpsSpeed && state.gpsFix && state.cur.fog>50){
     const now=Date.now();
     if(!state.fogLog.length||now-state.fogLog[state.fogLog.length-1].t>30000){ state.fogLog.push({t:now,lat:state.gpsLat,lon:state.gpsLon,fog:Math.round(state.cur.fog)}); if(state.fogLog.length>200) state.fogLog.shift(); }
   }
 }
 
-/* ---------- ROAD MASK HELPERS ---------- */
-function roadHalfWidthAt(yNorm){
-  // yNorm: 0 = horizon (top of road), 1 = bottom of frame
-  // Trapezoid: narrow at horizon (~0.22), wide at bottom (~0.62)
-  const y = clamp(yNorm,0,1);
-  return lerp(0.20, 0.62, Math.pow(y,0.85));
-}
+function roadHalfWidthAt(yNorm){ const y = clamp(yNorm,0,1); return lerp(0.20, 0.62, Math.pow(y,0.85)); }
 function isInRoad(cx, cy, margin=0){
-  if(cy < 0.42) return false; // above horizon
+  if(cy < 0.42) return false;
   const center = state.lane.valid ? (state.lane.left+state.lane.right)/2 : 0.5;
   const hw = roadHalfWidthAt((cy-0.42)/0.58) + margin;
   return Math.abs(cx-center) <= hw;
 }
 
-/* ---------- LANE DETECTOR ---------- */
 function updateLane(){
   const y0=Math.floor(MH*0.55), y1=MH-2;
   const leftPts=[], rightPts=[];
@@ -649,7 +820,7 @@ function updateLane(){
     if(bestLx>=0) leftPts.push(bestLx/MW);
     if(bestRx>=0) rightPts.push(bestRx/MW);
   }
-  let left=state.lane.left, right=state.lane.right, valid=false;
+  let left=state.lane.left, right=state.lane.right, valid=false, conf=0;
   if(leftPts.length>=4 && rightPts.length>=4){
     const avgL=leftPts.reduce((a,p)=>a+p,0)/leftPts.length;
     const avgR=rightPts.reduce((a,p)=>a+p,0)/rightPts.length;
@@ -657,12 +828,13 @@ function updateLane(){
       left=lerp(state.lane.left,avgL,0.35);
       right=lerp(state.lane.right,avgR,0.35);
       valid=true;
+      conf=clamp(1.0 - clamp(state.cur.fog/100,0,1)*1.1, 0, 1);
     }
   }
-  state.lane.left=left; state.lane.right=right; state.lane.valid=valid;
+  state.lane.left=left; state.lane.right=right; state.lane.valid=valid; state.lane.confidence=conf;
   const center=(left+right)/2; state.lane.offset=center-0.5;
 
-  if(valid && state.settings.laneWarn){
+  if(valid && conf>0.35 && state.settings.laneWarn){
     const outside=Math.abs(center-0.5)>0.16;
     if(outside){
       const now=performance.now();
@@ -673,31 +845,23 @@ function updateLane(){
   }
 }
 
-/* ---------- VEHICLE CLASSIFICATION ---------- */
 function classifyVehicle(box, cy){
-  // box normalized w,h; cy = bottom Y (closer to 1 = nearer)
   const aspect = box.w / Math.max(0.001, box.h);
-  const depth = clamp((cy-0.42)/0.58, 0, 1); // 0 far, 1 near
   const absW = box.w;
-
-  // Bike: narrow, medium aspect, smaller area
   if(aspect < 0.75 && absW < 0.16) return 'BIKE';
-  // Truck/Bus: tall & wide box, big area, high aspect
   if((box.h > 0.20 && aspect > 0.85) || absW > 0.34) return 'TRUCK';
   if(box.h > 0.26 && aspect > 1.05) return 'BUS';
-  // Car: typical
   if(aspect >= 0.75 && aspect < 1.8) return 'CAR';
   return 'VEHICLE';
 }
 
-/* ---------- ROAD-ONLY VEHICLE TRACKER ---------- */
 function updateTracker(skyEnd){
   if(!state.settings.objectAlerts){ state.tracks=[]; state.objects=[]; lastGray.set(grayBuf); lastGrayReady=true; return; }
   const now=performance.now();
   if(now-(state.lastTrackT||0)<140) return;
   state.lastTrackT=now;
 
-  const roiY=Math.floor(MH*0.42); // only road area below horizon
+  const roiY=Math.floor(MH*0.42);
   const diff=new Uint8Array(MW*MH);
   if(lastGrayReady){
     for(let y=roiY;y<MH;y++){
@@ -710,7 +874,6 @@ function updateTracker(skyEnd){
   }
   lastGray.set(grayBuf); lastGrayReady=true;
 
-  // Morphological-ish cleanup: remove isolated single pixels
   for(let y=roiY+1;y<MH-1;y++){
     for(let x=1;x<MW-1;x++){
       const i=y*MW+x;
@@ -729,7 +892,7 @@ function updateTracker(skyEnd){
       const idx=y*MW+x;
       if(diff[idx] && !visited[idx]){
         let sp=0; stack[sp++]=idx; visited[idx]=1;
-        let minX=x,maxX=x,minY=y,maxY=y,area=0,sumL=0,sumEdge=0;
+        let minX=x,maxX=x,minY=y,maxY=y,area=0,sumL=0;
         while(sp>0){
           const p=stack[--sp];
           const py=(p/MW)|0, px=p%MW;
@@ -753,7 +916,6 @@ function updateTracker(skyEnd){
     }
   }
 
-  // Merge overlapping comps
   const boxes=[];
   comps.sort((a,b)=>b.area-a.area);
   for(const c of comps){
@@ -767,27 +929,18 @@ function updateTracker(skyEnd){
     if(!merged) boxes.push({...c});
   }
 
-  // ROAD MASK + vehicle plausibility filter
   const filtered=boxes.filter(b=>{
-    // Must be in road trapezoid
     if(!isInRoad(b.cx, b.bottomY, 0.02)) return false;
-    // Exclude near-horizon tiny noise
     if(b.bottomY < 0.50) return false;
-    // Exclude huge background/whole-road blobs
     if(b.w > 0.55 && b.h > 0.45) return false;
-    // Exclude thin horizontal lane lines (very wide, very short)
     if(b.w / Math.max(0.001,b.h) > 4.5) return false;
-    // Exclude very thin vertical poles
     if(b.h / Math.max(0.001,b.w) > 4.0) return false;
-    // Exclude tiny far noise
-    const minArea = 0.0012; // normalized
-    if(b.w*b.h < minArea) return false;
-    // Mean brightness plausibility: vehicles are rarely pure white sky
+    if(b.w*b.h < 0.0012) return false;
     if(b.meanL > 0.93) return false;
+    if(state.extremeActive && b.bottomY < 0.62) return false;
     return true;
   }).slice(0,6);
 
-  // Track association
   const newTracks=[]; const used=new Set();
   for(const box of filtered){
     let best=-1,bestIou=0;
@@ -801,16 +954,11 @@ function updateTracker(skyEnd){
       const tb=state.tracks[best];
       const vx=box.cx-tb.cx, vy=box.bottomY-tb.bottomY;
       const tr={
-        id:tb.id,
-        x:lerp(tb.x,box.x,0.55), y:lerp(tb.y,box.y,0.55),
-        w:lerp(tb.w,box.w,0.55), h:lerp(tb.h,box.h,0.55),
-        cx:lerp(tb.cx,box.cx,0.55), cy:lerp(tb.cy,box.cy,0.55),
-        bottomY:lerp(tb.bottomY,box.bottomY,0.55),
+        id:tb.id, x:lerp(tb.x,box.x,0.55), y:lerp(tb.y,box.y,0.55), w:lerp(tb.w,box.w,0.55), h:lerp(tb.h,box.h,0.55),
+        cx:lerp(tb.cx,box.cx,0.55), cy:lerp(tb.cy,box.cy,0.55), bottomY:lerp(tb.bottomY,box.bottomY,0.55),
         vx:lerp(tb.vx,vx,0.35), vy:lerp(tb.vy,vy,0.35),
-        growth:lerp(tb.growth, (box.w-tb.w)/Math.max(0.01,tb.w), 0.35),
-        age:tb.age+1, miss:0,
-        type:classifyVehicle(box, box.bottomY),
-        meanL:box.meanL
+        growth:lerp(tb.growth,(box.w-tb.w)/Math.max(0.01,tb.w),0.35),
+        age:tb.age+1, miss:0, type:classifyVehicle(box, box.bottomY), meanL:box.meanL
       };
       newTracks.push(tr);
     } else {
@@ -826,7 +974,6 @@ function updateTracker(skyEnd){
   state.tracks=newTracks.filter(tr=>tr.age>=2 || tr.miss===0);
   state.objects=state.tracks;
 
-  // Collision prediction: same lane + closing
   if(state.settings.collisionWarn){
     const laneCenter=state.lane.valid?(state.lane.left+state.lane.right)/2:0.5;
     let danger=null;
@@ -838,10 +985,7 @@ function updateTracker(skyEnd){
     }
     if(danger){
       const now2=performance.now();
-      if(now2-state.lastCollision>8000){
-        state.lastCollision=now2;
-        speak(t('collision')); beep(1000,0.12,0.07);
-      }
+      if(now2-state.lastCollision>8000){ state.lastCollision=now2; speak(t('collision')); beep(1000,0.12,0.07); }
     }
   }
 }
@@ -853,7 +997,7 @@ function computeIoU(a,b){
   return ua>0?inter/ua:0;
 }
 
-/* ================= TARGETS ================= */
+/* TARGETS */
 function updateTargets(){
   const fogN=clamp(state.cur.fog/100,0,1);
   const meanL=state.cur.luma;
@@ -866,7 +1010,17 @@ function updateTargets(){
   const t0Fog=clamp(0.45-fogN*0.25,0.17,0.45);
   const visK=fc.visTarget;
 
-  if(mode==='auto'){
+  if(mode==='extreme'){
+    t.dehaze=clamp(1.05+fogN*0.85,0,1.8);
+    t.night=nightLevel*0.75; t.lane=0.5; t.cartoon=0; t.thermal=0;
+    t.exposure=1.10+fogN*0.16+nightLevel*0.22;
+    t.contrast=1.22+fogN*0.35; t.saturation=1.12+fogN*0.22;
+    t.detail=0.62+fogN*0.35; t.t0=Math.max(0.14,t0Fog*0.80);
+    t.glare=0.50+nightLevel*0.50;
+    t.roadSharp=Math.max(0.88,fc.roadSharp*1.25);
+    t.halo=Math.max(0.65,fc.halo);
+    t.tint=fc.tint; t.heat=1; t.skyProtect=fc.skyProtect;
+  } else if(mode==='auto'){
     t.dehaze=clamp(fogDehaze*(0.75+visK*0.6),0,1.5);
     t.night=nightLevel*0.95;
     if(nightLevel>0.45 && fogN>0.2) t.dehaze=Math.max(t.dehaze,0.9);
@@ -914,15 +1068,24 @@ function updateTargets(){
     t.exposure=1.03; t.contrast=1.05; t.saturation=1.12; t.detail=0.15; t.t0=0.35; t.glare=0.20;
     t.roadSharp=fc.roadSharp; t.halo=fc.halo; t.tint=fc.tint; t.heat=0;
   }
+
+  // Weather preset & manual photo adjustments (multiply/override)
+  applyWeatherPreset();
+  t.exposure *= state.brightness;
+  t.contrast *= state.contrast;
+  t.saturation *= state.saturation;
+  if(state.ev!==0) t.exposure *= Math.pow(2, state.ev/100);
+  if(state.evLock) t.exposure *= 1.0;
+
   t.skyProtect=fc.skyProtect;
-  if(state.strengthOverride>0){ const mult=state.strengthOverride/100; t.dehaze=clamp(t.dehaze*mult,0,1.6); }
+  if(state.strengthOverride>0){ const mult=state.strengthOverride/100; t.dehaze=clamp(t.dehaze*mult,0,1.8); }
 }
 function smoothParams(dt){
   const k=1-Math.exp(-dt*6.5), p=state.params, t=state.targets;
   for(const key in t) p[key]=lerp(p[key],t[key],k);
 }
 
-/* ================= RENDER ================= */
+/* RENDER */
 let prevFbo=null, prevFboTex=null, prevFboW=0, prevFboH=0;
 function ensurePrevFBO(w,h){
   if(prevFboW===w && prevFboH===h && prevFbo) return;
@@ -973,6 +1136,7 @@ function renderGL(){
   gl.uniform1f(uni.u_halo,state.params.halo);
   gl.uniform1f(uni.u_tint,state.params.tint);
   gl.uniform1f(uni.u_heatOn,state.params.heat);
+  gl.uniform1f(uni.u_zoom,state.zoom);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cw,ch); gl.drawArrays(gl.TRIANGLES,0,6);
   gl.bindFramebuffer(gl.FRAMEBUFFER,prevFbo); gl.viewport(0,0,prevFboW,prevFboH);
   gl.uniform1f(uni.u_temporal,0); gl.drawArrays(gl.TRIANGLES,0,6);
@@ -980,7 +1144,7 @@ function renderGL(){
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture);
 }
 
-/* ================= HUD ================= */
+/* HUD */
 function pathRoundRect(ctx,x,y,w,h,r){ r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 const SANS='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
@@ -992,31 +1156,35 @@ function drawHUD(tSec){
   const fog=state.cur.fog, fogPct=Math.round(clamp(fog,0,100));
   const visM=state.visibility, roadClear=Math.round(state.roadClear*100);
 
-  // 1) Lane guides + road mask trapezoid
-  const showLane=state.settings.laneHud && (state.mode==='lane'||state.mode==='road'||(state.mode==='auto'&&fog>=32)||(state.mode==='fog'&&fog>=40));
+  if(state.extremeActive && !state.reflecting){
+    const pulse=0.55+0.45*Math.sin(tSec*6.0);
+    ctx.save(); ctx.strokeStyle=`rgba(255,59,48,${0.55*pulse})`; ctx.lineWidth=Math.max(8,S*0.014);
+    ctx.strokeRect(ctx.lineWidth/2, ctx.lineWidth/2, w-ctx.lineWidth, h-ctx.lineWidth); ctx.restore();
+  }
+
+  const showLane=state.settings.laneHud && (state.mode==='extreme'||state.mode==='lane'||state.mode==='road'||(state.mode==='auto'&&fog>=32)||(state.mode==='fog'&&fog>=40));
   if(showLane){
     const vpY=h*0.42;
     let lbx=w*0.08,lby=h*0.97, rbx=w*0.92,rby=h*0.97;
     if(state.lane.valid){ lbx=state.lane.left*w; rbx=state.lane.right*w; }
     const ltx=w*0.475,lty=vpY+h*0.02, rtx=w*0.525,rty=vpY+h*0.02;
-    ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle='#5DE8FF'; ctx.lineWidth=Math.max(2,S*0.007); ctx.setLineDash([S*0.045,S*0.035]);
+    ctx.save(); ctx.globalAlpha=0.55; ctx.strokeStyle=state.lane.confidence>0.5?'#5DE8FF':'#FFB74D'; ctx.lineWidth=Math.max(2,S*0.007); ctx.setLineDash([S*0.045,S*0.035]);
     ctx.beginPath(); ctx.moveTo(ltx,lty); ctx.lineTo(lbx,lby); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(rtx,rty); ctx.lineTo(rbx,rby); ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha=0.22; ctx.lineWidth=Math.max(1,S*0.003);
     [0.35,0.58,0.82].forEach(p=>{ const xL=lerp(ltx,lbx,p), y=lerp(lty,lby,p), xR=lerp(rtx,rbx,p); ctx.beginPath(); ctx.moveTo(xL,y); ctx.lineTo(xR,y); ctx.stroke(); });
-    ctx.globalAlpha=0.85; ctx.fillStyle=state.lane.valid?'#7CFF8A':'#FFB74D'; ctx.font=`700 ${fs*0.62}px ${SANS}`; ctx.textAlign='left'; ctx.textBaseline='bottom';
-    ctx.fillText(state.lane.valid?'LANE OK':'LANE ?',lbx+8,lby-S*0.05);
+    ctx.globalAlpha=0.9; ctx.fillStyle=state.lane.valid?(state.lane.confidence>0.5?'#7CFF8A':'#FFD84D'):'#FFB74D';
+    ctx.font=`700 ${fs*0.62}px ${SANS}`; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText(state.lane.valid?(state.lane.confidence>0.5?'LANE OK':'LANE LOW-CONF'):'LANE ?',lbx+8,lby-S*0.05);
     ctx.restore();
   }
 
-  // 2) Alignment grid
   if(state.settings.alignGrid){
     ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.lineWidth=Math.max(1,S*0.002);
     for(let i=1;i<=2;i++){ ctx.beginPath(); ctx.moveTo(w*i/3,0); ctx.lineTo(w*i/3,h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,h*i/3); ctx.lineTo(w,h*i/3); ctx.stroke(); }
     ctx.beginPath(); ctx.arc(w/2,h/2,S*0.06,0,Math.PI*2); ctx.stroke(); ctx.restore();
   }
 
-  // 3) Vehicle boxes + type + ID
   if(state.settings.objectAlerts && state.tracks.length){
     ctx.save(); const cbSafe=state.settings.cbSafe;
     const laneCenter=state.lane.valid?(state.lane.left+state.lane.right)/2:0.5;
@@ -1029,13 +1197,11 @@ function drawHUD(tSec){
       ctx.lineWidth=Math.max(2,S*0.004);
       pathRoundRect(ctx,bx,by,bw,bh,S*0.012); ctx.stroke();
       ctx.fillStyle=ctx.strokeStyle; ctx.font=`700 ${fs*0.52}px ${SANS}`; ctx.textAlign='left'; ctx.textBaseline='top';
-      const label=`${tr.type} #${tr.id}${danger?' !':''}`;
-      ctx.fillText(label,bx+4,by-fs*0.62);
+      ctx.fillText(`${tr.type} #${tr.id}${danger?' !':''}`,bx+4,by-fs*0.62);
     });
     ctx.restore();
   }
 
-  // 4) Compare divider
   if(state.compareOn){
     ctx.save(); ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=Math.max(2,S*0.004);
     ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
@@ -1045,24 +1211,25 @@ function drawHUD(tSec){
     ctx.restore();
   }
 
-  // 5) Fog meter
-  let pillH=fs*2.35;
+  let pillH=fs*2.55;
   if(state.settings.fogMeter){
     const pillW=S*0.42, x0=pad, y0=state.hudTop;
     ctx.save(); pathRoundRect(ctx,x0,y0,pillW,pillH,S*0.022); ctx.fillStyle='rgba(6,10,16,0.64)'; ctx.fill(); ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=Math.max(1,S*0.002); ctx.stroke();
     let col='#7CFF8A'; if(fogPct>=30) col=state.settings.cbSafe?'#FFE600':'#FFD84D'; if(fogPct>=55) col=state.settings.cbSafe?'#00E5FF':'#FF9800'; if(fogPct>=72) col=state.settings.cbSafe?'#FF3BD4':'#FF4D4D';
     ctx.textAlign='left'; ctx.textBaseline='top';
-    ctx.fillStyle=col; ctx.font=`800 ${fs*0.90}px ${SANS}`; ctx.fillText(`FOG ${fogPct}%`,x0+pillW*0.07,y0+pillH*0.10);
-    ctx.fillStyle='rgba(230,238,248,0.85)'; ctx.font=`600 ${fs*0.60}px ${SANS}`;
-    ctx.fillText(`VIS ~ ${visM} m`,x0+pillW*0.07,y0+pillH*0.50);
-    ctx.fillText(`ROAD CLEAR ${roadClear}%`,x0+pillW*0.07,y0+pillH*0.72);
-    const barX=x0+pillW*0.07, barY=y0+pillH*0.92, barW=pillW*0.86, barH=Math.max(3,S*0.007);
+    ctx.fillStyle=col; ctx.font=`800 ${fs*0.88}px ${SANS}`; ctx.fillText(`FOG ${fogPct}%`,x0+pillW*0.07,y0+pillH*0.08);
+    ctx.fillStyle='rgba(230,238,248,0.85)'; ctx.font=`600 ${fs*0.56}px ${SANS}`;
+    ctx.fillText(`VIS ~ ${visM} m`,x0+pillW*0.07,y0+pillH*0.42);
+    ctx.fillText(`ROAD CLEAR ${roadClear}%`,x0+pillW*0.07,y0+pillH*0.60);
+    const confCol = state.confidence==='HIGH' ? '#7CFF8A' : state.confidence==='MEDIUM' ? '#FFD84D' : '#FF4D4D';
+    ctx.fillStyle=confCol; ctx.font=`700 ${fs*0.56}px ${SANS}`;
+    ctx.fillText(`CONF ${state.confidence}`,x0+pillW*0.07,y0+pillH*0.78);
+    const barX=x0+pillW*0.07, barY=y0+pillH*0.95, barW=pillW*0.86, barH=Math.max(3,S*0.007);
     pathRoundRect(ctx,barX,barY-barH/2,barW,barH,barH/2); ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.fill();
     pathRoundRect(ctx,barX,barY-barH/2,Math.max(barH,barW*fogPct/100),barH,barH/2); ctx.fillStyle=col; ctx.fill();
     ctx.restore();
   }
 
-  // 6) Warning
   if(fog>=68 && !state.reflecting){
     const pulse=0.62+0.38*Math.sin(tSec*5.0), msg=fog>=86?t('stop'):t('slow'), fsz=fs*0.82;
     ctx.save(); ctx.font=`800 ${fsz}px ${SANS}`; const tw=ctx.measureText(msg).width;
@@ -1072,15 +1239,24 @@ function drawHUD(tSec){
     ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(msg,w/2,by+bh/2+fsz*0.02); ctx.restore();
   }
 
-  // 6b) Pothole
+  if(state.confidence==='LOW' && !state.reflecting){
+    ctx.save(); ctx.font=`700 ${fs*0.66}px ${SANS}`; ctx.fillStyle='#FFB74D'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillText('⚠ '+t('lowConf'),w/2,state.hudBottomY-fs*0.8); ctx.restore();
+  }
+
+  if(state.settings.torchHint && state.cur.dayFactor<0.35 && state.cur.fog>=55 && !state.torch && !state.reflecting){
+    const pulse=0.5+0.5*Math.sin(tSec*4.0);
+    ctx.save(); ctx.globalAlpha=pulse; ctx.font=`800 ${fs*0.70}px ${SANS}`; ctx.fillStyle='#FFE600'; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText('🔆 '+t('torchHint'), w-pad, state.hudTop + pillH + S*0.02); ctx.restore();
+  }
+
   if(state.settings.roadWarn && state.potholeRisk>0.7 && !state.reflecting){
     const now=performance.now();
     if(now-state.lastRoadWarn>9000){ state.lastRoadWarn=now; beep(640,0.12,0.07); speak(t('pothole')); }
     ctx.save(); ctx.font=`800 ${fs*0.66}px ${SANS}`; ctx.fillStyle='#FFB74D'; ctx.textAlign='center'; ctx.textBaseline='bottom';
-    ctx.fillText('⚠ '+t('pothole'),w/2,state.hudBottomY-fs*0.6); ctx.restore();
+    ctx.fillText('⚠ '+t('pothole'),w/2,state.hudBottomY-fs*1.4); ctx.restore();
   }
 
-  // 7) GPS
   if(state.gpsOn){
     const kmh=Math.round(state.gpsSpeed<2?0:state.gpsSpeed), spFs=fs*1.85;
     ctx.save(); ctx.textAlign='left'; ctx.textBaseline='bottom'; const sx=pad, sy=state.hudBottomY;
@@ -1093,13 +1269,27 @@ function drawHUD(tSec){
     ctx.restore();
   }
 
-  // 8) FPS
+  if(state.zoomTarget>1.05 && !state.reflecting){
+    ctx.save(); ctx.font=`800 ${fs*0.85}px ${SANS}`; ctx.fillStyle='#fff'; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText(`${state.zoomTarget.toFixed(1)}x`, w-pad, state.hudTop + fs*0.1);
+    ctx.restore();
+  }
+  if(state.evLock || state.aeLock){
+    ctx.save(); ctx.font=`700 ${fs*0.55}px ${SANS}`; ctx.fillStyle='#FFE600'; ctx.textAlign='right'; ctx.textBaseline='top';
+    ctx.fillText((state.evLock?'EV ':'')+(state.aeLock?'AE':'')+' LOCK', w-pad, state.hudTop + fs*1.2);
+    ctx.restore();
+  }
+  if(state.focusTap && performance.now()-state.focusTap.t < 900 && !state.reflecting){
+    const fx=state.focusTap.x*w, fy=state.focusTap.y*h;
+    ctx.save(); ctx.strokeStyle='#FFE600'; ctx.lineWidth=Math.max(2,S*0.004);
+    ctx.beginPath(); ctx.arc(fx,fy,S*0.06,0,Math.PI*2); ctx.stroke(); ctx.restore();
+  }
+
   if(state.settings.showFps){
     ctx.save(); ctx.font=`600 ${fs*0.62}px monospace`; ctx.fillStyle='rgba(255,255,255,0.65)'; ctx.textAlign='right'; ctx.textBaseline='bottom';
     ctx.fillText(`${state.fps} FPS · Q${state.quality.toFixed(2)}`,w-pad,state.hudBottomY); ctx.restore();
   }
 
-  // 9) REC
   if(state.recording){
     const elapsed=Math.floor((performance.now()-state.recStart)/1000);
     const mm=String(Math.floor(elapsed/60)).padStart(2,'0'), ss=String(elapsed%60).padStart(2,'0');
@@ -1112,7 +1302,6 @@ function drawHUD(tSec){
   if(state.reflecting) ctx.restore();
 }
 
-/* ================= RECORDING / SNAPSHOT ================= */
 function compositeRecording(){
   if(!state.recCanvas) return;
   const w=glcanvas.width, h=glcanvas.height;
@@ -1157,14 +1346,20 @@ function stopRecording(keep){
   try{ state.mediaRecorder?.stop(); }catch(e){}
   if(!keep){ try{ state.recStream?.getTracks().forEach(t=>t.stop()); }catch(e){} state.recStream=null; }
 }
-function captureSnapshot(){
+function captureSnapshot(silent){
   if(!state.running) return;
-  const tmp=document.createElement('canvas'); tmp.width=glcanvas.width; tmp.height=glcanvas.height;
-  const c=tmp.getContext('2d'); c.drawImage(glcanvas,0,0); c.drawImage(hudcanvas,0,0);
-  const a=document.createElement('a'); a.href=tmp.toDataURL('image/jpeg',0.92); a.download=`fogvision_${Date.now()}.jpg`; a.click(); showToast(t('snap'));
+  const tmp=document.createElement('canvas');
+  // Hi-res snapshot: upscale output for 108MP option (max stream x 2)
+  const scale=state.settings.hiRes?1.6:1.0;
+  tmp.width=Math.floor(glcanvas.width*scale);
+  tmp.height=Math.floor(glcanvas.height*scale);
+  const c=tmp.getContext('2d'); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high';
+  c.drawImage(glcanvas,0,0,tmp.width,tmp.height);
+  c.drawImage(hudcanvas,0,0,tmp.width,tmp.height);
+  const a=document.createElement('a'); a.href=tmp.toDataURL('image/jpeg',0.95); a.download=`fogvision_${Date.now()}.jpg`; a.click();
+  if(!silent) showToast(t('snap')); else showToast(t('evidence'));
 }
 
-/* ================= MAIN LOOP ================= */
 let lastFrame=0,lastMetricsT=0,lastT=0,lastQualityCheck=0,rafStarted=false;
 function ensureLoop(){ if(rafStarted) return; rafStarted=true; requestAnimationFrame(loop); }
 function loop(now){
@@ -1172,6 +1367,12 @@ function loop(now){
   if(!state.running||!video.videoWidth) return;
   const minFps=state.saverActive?60:32; if(now-lastFrame<minFps) return;
   const dt=lastT?Math.min(0.1,Math.max(0.016,(now-lastT)/1000)):0.033; lastT=now; lastFrame=now;
+
+  // Smooth zoom
+  const k=1-Math.exp(-dt*(state.zoomSmoothK*12+3));
+  state.zoom=lerp(state.zoom,state.zoomTarget,k);
+  if(Math.abs(state.zoomTarget-state.zoom)<0.01) state.zoom=state.zoomTarget;
+
   if(now-lastMetricsT>110){ lastMetricsT=now; updateMetrics(); }
   smoothParams(dt);
   const t0=performance.now(); renderGL(); drawHUD(now/1000); if(state.recording) compositeRecording(); const proc=performance.now()-t0;
@@ -1180,11 +1381,10 @@ function loop(now){
   if(now-lastQualityCheck>2500){ lastQualityCheck=now; if(state.procAvg>19 && state.quality>0.55){ state.quality=Math.max(0.5,state.quality-0.1); resizeCanvases(); } else if(state.procAvg<9 && state.quality<1.0){ state.quality=Math.min(1.0,state.quality+0.06); resizeCanvases(); } }
 }
 
-/* ================= EVENTS ================= */
 function showToast(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toast.classList.remove('show'),2200); }
 document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.addEventListener('click',()=>setMode(btn.dataset.mode)); });
 startBtn.addEventListener('click',async()=>{ startBtn.disabled=true; startBtn.textContent='Starting...'; initAudio(); await startCamera(); startBtn.disabled=false; startBtn.textContent='Start Camera'; });
-flipBtn.addEventListener('click',flipCamera); torchBtn.addEventListener('click',toggleTorch); captureBtn.addEventListener('click',captureSnapshot); fsBtn.addEventListener('click',toggleFullscreen); voiceBtn.addEventListener('click',initVoiceCommands);
+flipBtn.addEventListener('click',flipCamera); torchBtn.addEventListener('click',toggleTorch); captureBtn.addEventListener('click',()=>captureSnapshot(false)); fsBtn.addEventListener('click',toggleFullscreen); voiceBtn.addEventListener('click',initVoiceCommands);
 recordBtn.addEventListener('click',()=>{ if(state.recording) stopRecording(false); else startRecording(); });
 function setCompare(on){ state.compareOn=on; compareBtn.classList.toggle('on',on); }
 compareBtn.style.touchAction='none'; compareBtn.addEventListener('pointerdown',e=>{ e.preventDefault(); setCompare(true); });
@@ -1193,10 +1393,20 @@ reflectBtn.addEventListener('click',()=>{ state.reflecting=!state.reflecting; ap
 gearBtn.addEventListener('click',()=>sheet.classList.toggle('open')); closeSheet.addEventListener('click',()=>sheet.classList.remove('open'));
 
 function syncSettingsUI(){
+  setBright.value=String(state.settings.brightness);
+  setContrast.value=String(state.settings.contrast);
+  setSaturation.value=String(state.settings.saturation);
+  setWeather.value=state.settings.weather;
+  setEvLock.checked=state.settings.evLock; setEv.value=String(state.settings.ev);
+  setAeLock.checked=state.settings.aeLock; setManualFocus.checked=state.settings.manualFocus;
+  setFocus.value=String(state.settings.focusDist); setHiRes.checked=state.settings.hiRes;
+  setZoomSmooth.value=String(state.settings.zoomSmooth);
   setLaneHud.checked=state.settings.laneHud; setObjects.checked=state.settings.objectAlerts; setCollision.checked=state.settings.collisionWarn; setLaneWarn.checked=state.settings.laneWarn;
   setFogMeter.checked=state.settings.fogMeter; setSound.checked=state.settings.soundAlert; setGps.checked=state.settings.gpsSpeed; setTemporal.checked=state.settings.temporal;
-  setHeat.checked=state.settings.heatmap; setRoadWarn.checked=state.settings.roadWarn; setGrid.checked=state.settings.alignGrid; setFps.checked=state.settings.showFps;
-  setMirror.checked=state.settings.mirror; setSaver.checked=state.settings.batterySaver; setCbSafe.checked=state.settings.cbSafe;
+  setHeat.checked=state.settings.heatmap; setRoadWarn.checked=state.settings.roadWarn; setTorchHint.checked=state.settings.torchHint;
+  setEmergency.checked=state.settings.emergencyAssist; setEvidence.checked=state.settings.evidenceSnapshot;
+  setGrid.checked=state.settings.alignGrid; setFps.checked=state.settings.showFps; setMirror.checked=state.settings.mirror;
+  setSaver.checked=state.settings.batterySaver; setCbSafe.checked=state.settings.cbSafe;
   setLang.value=state.settings.language; setSegment.value=String(state.settings.segment);
   setStrength.value=String(state.strengthOverride);
   setVisTarget.value=String(Math.round(state.fogControl.visTarget*100));
@@ -1204,8 +1414,16 @@ function syncSettingsUI(){
   setRoadSharp.value=String(Math.round(state.fogControl.roadSharp*100));
   setHalo.value=String(Math.round(state.fogControl.halo*100));
   setTint.value=String(Math.round(state.fogControl.tint*100));
+  state.brightness=state.settings.brightness/100;
+  state.contrast=state.settings.contrast/100;
+  state.saturation=state.settings.saturation/100;
+  state.weather=state.settings.weather;
+  state.ev=state.settings.ev; state.evLock=state.settings.evLock; state.aeLock=state.settings.aeLock;
+  state.manualFocus=state.settings.manualFocus; state.focusDist=state.settings.focusDist;
+  state.hiRes=state.settings.hiRes; state.zoomSmoothK=state.settings.zoomSmooth/100;
+  updateZoomButtons();
 }
-[['setLaneHud','laneHud'],['setObjects','objectAlerts'],['setCollision','collisionWarn'],['setLaneWarn','laneWarn'],['setFogMeter','fogMeter'],['setSound','soundAlert'],['setTemporal','temporal'],['setHeat','heatmap'],['setRoadWarn','roadWarn'],['setGrid','alignGrid'],['setFps','showFps'],['setMirror','mirror'],['setSaver','batterySaver'],['setCbSafe','cbSafe']].forEach(([id,key])=>{
+[['setLaneHud','laneHud'],['setObjects','objectAlerts'],['setCollision','collisionWarn'],['setLaneWarn','laneWarn'],['setFogMeter','fogMeter'],['setSound','soundAlert'],['setTemporal','temporal'],['setHeat','heatmap'],['setRoadWarn','roadWarn'],['setTorchHint','torchHint'],['setEmergency','emergencyAssist'],['setEvidence','evidenceSnapshot'],['setGrid','alignGrid'],['setFps','showFps'],['setMirror','mirror'],['setSaver','batterySaver'],['setCbSafe','cbSafe']].forEach(([id,key])=>{
   $(id).addEventListener('change',()=>{ state.settings[key]=$(id).checked; saveSettings(); if(key==='batterySaver') evaluateSaver(); });
 });
 setGps.addEventListener('change',()=>{ state.settings.gpsSpeed=setGps.checked; toggleGps(setGps.checked); saveSettings(); });
@@ -1218,16 +1436,26 @@ setRoadSharp.addEventListener('input',()=>{ state.fogControl.roadSharp=parseInt(
 setHalo.addEventListener('input',()=>{ state.fogControl.halo=parseInt(setHalo.value,10)/100; updateTargets(); });
 setTint.addEventListener('input',()=>{ state.fogControl.tint=parseInt(setTint.value,10)/100; updateTargets(); });
 
+setBright.addEventListener('input',()=>{ state.brightness=parseInt(setBright.value,10)/100; state.settings.brightness=parseInt(setBright.value,10); saveSettings(); });
+setContrast.addEventListener('input',()=>{ state.contrast=parseInt(setContrast.value,10)/100; state.settings.contrast=parseInt(setContrast.value,10); saveSettings(); });
+setSaturation.addEventListener('input',()=>{ state.saturation=parseInt(setSaturation.value,10)/100; state.settings.saturation=parseInt(setSaturation.value,10); saveSettings(); });
+setWeather.addEventListener('change',()=>{ state.weather=setWeather.value; state.settings.weather=setWeather.value; applyWeatherPreset(); saveSettings(); });
+setEvLock.addEventListener('change',()=>{ state.evLock=setEvLock.checked; state.settings.evLock=state.evLock; saveSettings(); applyEvLock(); });
+setEv.addEventListener('input',()=>{ state.ev=parseInt(setEv.value,10); state.settings.ev=state.ev; saveSettings(); if(state.track) applyCameraConstraints(); });
+setAeLock.addEventListener('change',()=>{ state.aeLock=setAeLock.checked; state.settings.aeLock=state.aeLock; saveSettings(); applyAeLock(); });
+setManualFocus.addEventListener('change',()=>{ state.manualFocus=setManualFocus.checked; state.settings.manualFocus=state.manualFocus; saveSettings(); if(state.track) applyCameraConstraints(); });
+setFocus.addEventListener('input',()=>{ state.focusDist=parseInt(setFocus.value,10); state.settings.focusDist=state.focusDist; saveSettings(); if(state.manualFocus && state.track) applyCameraConstraints(); });
+setHiRes.addEventListener('change',()=>{ state.hiRes=setHiRes.checked; state.settings.hiRes=state.hiRes; saveSettings(); });
+setZoomSmooth.addEventListener('input',()=>{ state.zoomSmoothK=parseInt(setZoomSmooth.value,10)/100; state.settings.zoomSmooth=parseInt(setZoomSmooth.value,10); saveSettings(); });
+
 installRow.addEventListener('click',async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); try{ await deferredPrompt.userChoice; }catch(e){} deferredPrompt=null; } else showToast('Browser menu se "Add to Home Screen" karein'); });
 
-/* Gestures */
-app.addEventListener('pointerdown',e=>{ if(e.target.closest('button,label,select,input,.sheet,.top-bar,.bottom-bar')) return; state.touchStartY=e.clientY; state.touchStartX=e.clientX; state.touchMoved=false; },{passive:true});
-app.addEventListener('pointermove',e=>{ if(!state.touchStartY) return; const dy=e.clientY-state.touchStartY, dx=e.clientX-state.touchStartX; if(Math.abs(dy)>18 && Math.abs(dy)>Math.abs(dx)){ state.touchMoved=true; const delta=dy>0?-1:1; state.strengthOverride=clamp((state.strengthOverride||100)+delta*8,0,160); setStrength.value=String(state.strengthOverride); } },{passive:true});
-app.addEventListener('pointerup',()=>{ if(!state.touchStartY) return; const now=performance.now(); if(!state.touchMoved){ if(now-state.lastTap<320){ const modes=['auto','fog','lane','night','thermal','road','cartoon','off']; const idx=modes.indexOf(state.mode); setMode(modes[(idx+1)%modes.length]); showToast('Mode: '+state.mode.toUpperCase()); state.lastTap=0; } else state.lastTap=now; } state.touchStartY=0; },{passive:true});
+app.addEventListener('pointerdown',e=>{ if(e.target.closest('button,label,select,input,.sheet,.top-bar,.bottom-bar,.zoom-bar')) return; state.touchStartY=e.clientY; state.touchStartX=e.clientX; state.touchMoved=false; },{passive:true});
+app.addEventListener('pointermove',e=>{ if(!state.touchStartY) return; const dy=e.clientY-state.touchStartY, dx=e.clientX-state.touchStartX; if(Math.abs(dy)>18 && Math.abs(dy)>Math.abs(dx)){ state.touchMoved=true; const delta=dy>0?-1:1; state.strengthOverride=clamp((state.strengthOverride||100)+delta*8,0,170); setStrength.value=String(state.strengthOverride); } },{passive:true});
+app.addEventListener('pointerup',()=>{ if(!state.touchStartY) return; const now=performance.now(); if(!state.touchMoved){ if(now-state.lastTap<320){ const modes=['auto','extreme','fog','lane','night','thermal','road','cartoon','off']; const idx=modes.indexOf(state.mode); setMode(modes[(idx+1)%modes.length]); showToast('Mode: '+state.mode.toUpperCase()); state.lastTap=0; } else state.lastTap=now; } state.touchStartY=0; },{passive:true});
 
 window.addEventListener('pagehide',()=>stopCamera());
 
-/* Boot */
 if(!window.isSecureContext) overlayMsg.textContent='Camera ke liye HTTPS zaroori hai. Netlify / GitHub Pages / Vercel par host karein.';
 syncSettingsUI();
 if(!initGL()){ overlayMsg.textContent='WebGL support nahi hai.'; startBtn.disabled=true; }
